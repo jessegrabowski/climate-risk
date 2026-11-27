@@ -12,6 +12,7 @@ lengthscale prior InverseGamma(3, 0.4) in units of the domain's longer side, off
 Models
     M4          3a: all hydrometeorological and climatological events, river + rx5day
     M4_placebo  3a: the same on geophysical events
+    M4_placebo_nodry, M4_placebo_eq   the placebo without dry mass movements, and on earthquakes only
     M5          3b: floods (with wet mass movements) and storms, each with river + rx5day + tropical-cyclone share
     M5_flood    the flood half of M5 on its own, for a finer field
 
@@ -66,6 +67,11 @@ KM_PER_DEGREE = 111.2
 MODELS: dict[str, dict] = {
     "M4": {"hazards": {"all": tuple(DISASTER_CLASSES)}, "covariates": ("river", "rx5day")},
     "M4_placebo": {"hazards": {"geophysical": tuple(GEOPHYSICAL_TYPES)}, "covariates": ("river", "rx5day")},
+    "M4_placebo_nodry": {
+        "hazards": {"geophysical": ("Earthquake", "Volcanic activity")},
+        "covariates": ("river", "rx5day"),
+    },
+    "M4_placebo_eq": {"hazards": {"geophysical": ("Earthquake",)}, "covariates": ("river", "rx5day")},
     "M5": {
         "hazards": {"flood": ("Flood", "Mass movement (wet)"), "storm": ("Storm",)},
         "covariates": ("river", "rx5day", "tc_share_34kt"),
