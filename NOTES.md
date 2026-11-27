@@ -58,3 +58,6 @@
 - Recording curves (`results/2026-11-27b-recording-curves/`): storm detection 1.9x from 1981-89 to 2015-23, matched earthquakes 1.1x (0.9-1.4). Counting earthquakes as all EM-DAT quakes gives 1.6x and the difference from storms disappears. LOO cannot separate shared from separate curves.
 - High-impact (`results/2026-11-27b-high-impact/`): 100+ death storms per physical storm fell (0.66x), so the death-based split gives storm reporting 2.9x; likely overstated if warnings cut deaths. Assumption unsourced.
 - Emulator (`results/2026-11-27b-emulator/`): warming to country multipliers, 199 countries. Middle country at 2 C: events 1.04, priced loss 1.10; 4 C: 1.11, 1.32. Rain-per-degree fit explains little in many countries (median R2 0.18). Damage multipliers above 2 (28 countries at 4 C) are out of range. Part 4 waits for GloFAS.
+
+## 2026-11-27 (c) — storm intensity and the storm recording trend
+- `results/2026-11-27c-storm-intensity/`: wind (share of exposed people under 33 m/s) and rx5day account for about 6% of the log rise in listed storms per physical storm (3% with country effects); 1.87x of 1.89x remains. Both terms predict listing (LOO +30, dse 7). Physical storm counts and winds show no clear trend; rx5day where storms hit rose in within-country z, not in mm.
