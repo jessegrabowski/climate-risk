@@ -52,3 +52,9 @@
 - Damage (`results/2026-11-27-damage-hazard/`): rx5day (0.56) and cyclone share (0.41) improve LOO by 100 (dse 15). Slopes come only from the 1,667 priced country-years: the published hurdle model has a constant chance of a positive loss and fills unpriced events with 0. The `damage.py` comment saying the data arrive as 0 is stale.
 - Cyclone scenarios (`results/2026-11-27-tc-scenarios/scoping.md`): CLIMADA `apply_climate_scenario_knu` rescales storm frequencies (RCPs); nothing built.
 - Storm-anchored reporting (`results/2026-11-27-reporting-anchor/`): FAIL. With the detection level from storms, the geophysical temperature slope turns negative (-0.18 to -0.23) on all years and 1990+. `storm_cells.py` saves per-storm reach (the earlier wind files keep yearly maxima only).
+
+## 2026-11-27 (b) — recording rates per hazard from physical anchors
+- Earthquake anchor (`results/2026-11-27b-earthquake-anchor/`): `climate_risk/data/usgs.py` (ComCat M6+, 70 km). EM-DAT lists 332 of 882 quake-country cases with 100,000 people within 50 km; the rule misses 50 EM-DAT quakes with 100+ deaths.
+- Recording curves (`results/2026-11-27b-recording-curves/`): storm detection 1.9x from 1981-89 to 2015-23, matched earthquakes 1.1x (0.9-1.4). Counting earthquakes as all EM-DAT quakes gives 1.6x and the difference from storms disappears. LOO cannot separate shared from separate curves.
+- High-impact (`results/2026-11-27b-high-impact/`): 100+ death storms per physical storm fell (0.66x), so the death-based split gives storm reporting 2.9x; likely overstated if warnings cut deaths. Assumption unsourced.
+- Emulator (part 5): waiting for the CDS `projections-cmip6` licence. `climate_risk/data/cmip6_tas.py` and `experiments/emulator/download_tas.py` are ready. Part 4 waits for GloFAS.
