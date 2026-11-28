@@ -1,0 +1,2 @@
+train_rows,test_rows,test_rows_without_training_country,train_countries,test_countries,train_events,test_events
+3836,2474,55,192,192,4915,3619
