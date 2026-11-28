@@ -67,3 +67,7 @@
 
 ## 2026-11-28 — Clausius-Clapeyron check of CMIP6 rx5day
 - `results/2026-11-28-cc-check/`: middle country 3.0% per degree of local warming; 34 of 202 countries within 5-9%, 6 above, 162 below 5 (29 falling). Local warming explains less than global warming (median R2 0.14 against 0.18), so switching the emulator to local temperature would not help.
+
+## 2026-11-28 (c) — storm intensity from outside EM-DAT
+- `results/2026-11-28c-storm-intensity-v2/`: satellite wind (ADT-HURSAT 1978-2024), rain along the track, GTSM surge, hours and speed. Of a 1.88x rise in listed storms per physical storm, 1.61x (1.40-1.83) remains; 1.58x with country effects. Share going with the measures 15% (wind, rain and surge alone 7%). Storm/earthquake change 1.68 to 1.44. Surge has no slope; duration has a negative one at a given rain total.
+- New loaders `climate_risk/data/adt_hursat.py`, `gtsm.py`. 2024 ADT files carry provisional storm IDs, so those are matched by path. Run order: `experiments/storm_intensity_v2/` download.py, cases.py, storm_rain.py, measures.py, then `experiments/recording_anchor/intensity_v2.py`.
