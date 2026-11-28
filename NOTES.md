@@ -64,3 +64,6 @@
 
 ## 2026-11-28 — EM-DAT's record of droughts, heat and wildfires
 - `results/2026-11-28-climatological-inventory/` (counts only): drought 645 events, heat wave 353, wildfire 480, cold wave 289 (1981-2025). Heat is 61% European and jumps in 2022-25 (31-34 European countries entered per year); cold waves nearly stop after 2019; the United States has 21% of wildfires. Only 3% of droughts have both start and end day. None reads as a physical frequency; drought could carry a rough occurrence model.
+
+## 2026-11-28 — Clausius-Clapeyron check of CMIP6 rx5day
+- `results/2026-11-28-cc-check/`: middle country 3.0% per degree of local warming; 34 of 202 countries within 5-9%, 6 above, 162 below 5 (29 falling). Local warming explains less than global warming (median R2 0.14 against 0.18), so switching the emulator to local temperature would not help.

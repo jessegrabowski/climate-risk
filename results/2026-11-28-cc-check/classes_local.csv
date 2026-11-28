@@ -1,0 +1,5 @@
+class_local,countries,population_share
+0 to 5,133,0.643
+5 to 9 (near 7),34,0.311
+above 9,6,0.016
+below 0,29,0.030

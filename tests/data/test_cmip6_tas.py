@@ -2,7 +2,14 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from climate_risk.data.cmip6_tas import HISTORICAL_YEARS, VARIABLE, global_mean, plan_requests, years_of
+from climate_risk.data.cmip6_tas import (
+    HISTORICAL_YEARS,
+    VARIABLE,
+    annual_field,
+    global_mean,
+    plan_requests,
+    years_of,
+)
 
 
 def block(model: str, experiment: str, years: tuple[int, ...]) -> dict:
@@ -49,3 +56,14 @@ def test_an_incomplete_year_is_rejected():
 )
 def test_years_are_read_in_each_calendar(calendar, offsets):
     assert years_of(np.array(offsets), "days since 2000-01-01", calendar).tolist() == [2000, 2000, 2001]
+
+
+def test_annual_field_averages_months_and_recentres_longitude():
+    values = np.tile(np.arange(12.0)[:, None, None], (1, 1, 2))
+    values[:, :, 1] += 100.0  # the column at 270 degrees east
+    field = xr.DataArray(values, coords={"lat": [0.0], "lon": [10.0, 270.0]}, dims=("time", "lat", "lon"))
+
+    yearly = annual_field(field, np.full(12, 2000))
+
+    assert yearly["longitude"].to_numpy().tolist() == [-90.0, 10.0]
+    assert yearly.sel(year=2000, latitude=0.0).to_numpy().tolist() == [105.5, 5.5]

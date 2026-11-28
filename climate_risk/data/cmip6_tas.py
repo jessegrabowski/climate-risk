@@ -1,5 +1,5 @@
 """
-CMIP6 near-surface air temperature from the Copernicus CDS, reduced to one global mean per year.
+CMIP6 near-surface air temperature from the Copernicus CDS, reduced to yearly global means or yearly fields.
 
 Dataset ``projections-cmip6`` (monthly). It offers one ensemble member per model and has no member key; the member
 actually delivered is in each file name. Only (model, experiment) pairs listed in the dataset's constraint list are
@@ -165,3 +165,56 @@ def read_global_mean(archive: Path) -> tuple[str, xr.DataArray]:
         raise ValueError(f"{archive.name}: the same year appears in two pieces.")
 
     return Path(names[0]).name, series
+
+
+def annual_field(field: xr.DataArray, years: np.ndarray) -> xr.DataArray:
+    """
+    Yearly means of a monthly (time, lat, lon) field, months weighted equally.
+
+    Parameters
+    ----------
+    field : DataArray
+        Monthly values with dims ``time``, ``lat`` and ``lon`` (longitude in either convention).
+    years : array
+        The calendar year of each time step.
+
+    Returns
+    -------
+    yearly : DataArray
+        Dims ``year``, ``latitude`` and ``longitude`` (-180..180), both ascending. Years with other than twelve months
+        raise.
+    """
+    counts = np.unique(years, return_counts=True)[1]
+    if not (counts == len(MONTHS)).all():
+        raise ValueError(f"Some years do not have {len(MONTHS)} months.")
+    yearly = field.assign_coords(year=("time", years)).groupby("year").mean("time")
+    yearly = yearly.rename({"lat": "latitude", "lon": "longitude"})
+    yearly = yearly.assign_coords(longitude=((yearly["longitude"] + 180) % 360) - 180)
+
+    return yearly.sortby("longitude").sortby("latitude").transpose("year", "latitude", "longitude")
+
+
+def read_annual_field(archive: Path) -> tuple[str, xr.DataArray]:
+    """
+    The delivered file name and the yearly temperature field (kelvin) of one downloaded archive.
+
+    Parameters
+    ----------
+    archive : Path
+        The zip file the CDS returns. Several NetCDF pieces are joined along their years.
+    """
+    with zipfile.ZipFile(archive) as bundle, tempfile.TemporaryDirectory() as scratch:
+        names = sorted(name for name in bundle.namelist() if name.endswith(".nc"))
+        pieces = []
+        for name in names:
+            bundle.extract(name, scratch)
+            with xr.open_dataset(Path(scratch) / name, decode_times=False) as opened:
+                time = opened["time"]
+                years = years_of(time.to_numpy(), str(time.attrs["units"]), str(time.attrs.get("calendar", "standard")))
+                field = opened["tas"].load()
+                pieces.append(annual_field(field.drop_vars([c for c in field.coords if c not in field.dims]), years))
+    joined = xr.concat(pieces, dim="year").sortby("year")
+    if len(np.unique(joined["year"])) != joined.sizes["year"]:
+        raise ValueError(f"{archive.name}: the same year appears in two pieces.")
+
+    return Path(names[0]).name, joined
