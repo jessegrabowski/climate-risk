@@ -64,9 +64,11 @@ def country_raster() -> tuple[np.ndarray, np.ndarray]:
     return np.where(centre >= 0, centre, touched), countries["GID_0"].to_numpy()
 
 
-def exposed(lat: float, lon: float, people: np.ndarray, country: np.ndarray, n: int) -> np.ndarray:
+def exposed(
+    lat: float, lon: float, people: np.ndarray, country: np.ndarray, n: int, radius_km: float = RADIUS_KM
+) -> np.ndarray:
     """People within the radius of a point, per country index."""
-    reach = np.degrees(RADIUS_KM / EARTH_KM)
+    reach = np.degrees(radius_km / EARTH_KM)
     rows = np.flatnonzero(np.abs(LAT - lat) <= reach + STEP)
     if len(rows) == 0:
         return np.zeros(n)
@@ -77,13 +79,15 @@ def exposed(lat: float, lon: float, people: np.ndarray, country: np.ndarray, n: 
     phi, phi0 = np.radians(LAT[rows])[:, None], np.radians(lat)
     dlon = np.radians(LON[cols] - lon)[None, :]
     chord = np.sin((phi - phi0) / 2) ** 2 + np.cos(phi) * np.cos(phi0) * np.sin(dlon / 2) ** 2
-    near = 2 * EARTH_KM * np.arcsin(np.sqrt(chord)) <= RADIUS_KM
+    near = 2 * EARTH_KM * np.arcsin(np.sqrt(chord)) <= radius_km
     window = np.ix_(rows, cols)
     index, values = country[window][near], people[window][near]
     return np.bincount(index[index >= 0], weights=values[index >= 0], minlength=n)
 
 
-def physical_pairs(quakes: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
+def physical_pairs(
+    quakes: pl.DataFrame, radius_km: float = RADIUS_KM, min_people: float = MIN_PEOPLE
+) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
     """Exposure of every quake, the (quake, country) pairs that count, and every pair with anyone within the radius."""
     country, isos = country_raster()
     per_quake, pairs, anyone = [], [], []
@@ -92,16 +96,16 @@ def physical_pairs(quakes: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame, pl
         epoch = nearest_epoch(quake["year"])
         if loaded is None or loaded[0] != epoch:
             loaded = (epoch, population(epoch))
-        people = exposed(quake["latitude"], quake["longitude"], loaded[1], country, len(isos))
+        people = exposed(quake["latitude"], quake["longitude"], loaded[1], country, len(isos), radius_km)
         total = float(people.sum())
         keep = {key: quake[key] for key in ("id", "date", "year", "magnitude", "depth_km", "latitude", "longitude")}
         per_quake.append({**keep, "people_50km": total})
         for index in np.flatnonzero(people > 0):
             anyone.append({"date": quake["date"], "ISO": str(isos[index]), "people_50km": total})
-        if total < MIN_PEOPLE:
+        if total < min_people:
             continue
         largest = int(people.argmax())
-        for index in np.flatnonzero((people >= MIN_PEOPLE) | (np.arange(len(isos)) == largest)):
+        for index in np.flatnonzero((people >= min_people) | (np.arange(len(isos)) == largest)):
             pairs.append(
                 {**keep, "ISO": str(isos[index]), "people_country": float(people[index]), "people_50km": total}
             )

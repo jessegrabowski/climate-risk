@@ -1,0 +1,41 @@
+rule,country_effects,quantity,median,lb,ub
+50km_100k,false,earthquake change,1.1158800668534687,0.9117895762279415,1.4551612912672438
+50km_100k,false,storm / earthquake change (storm without measures),1.6753098782968752,1.2018152786176903,2.085862554687827
+50km_100k,false,"probability storm above earthquake, without",0.99275,,
+50km_100k,false,storm / earthquake change,1.4352872607646687,1.0025063071933291,1.7773862691615028
+50km_100k,false,"probability storm above earthquake, satellite",0.956375,,
+100km_100k,false,earthquake change,1.112384946629938,0.9012673308642022,1.3900033767008075
+100km_100k,false,storm / earthquake change (storm without measures),1.6827339709129552,1.2523928868550167,2.0854116935429095
+100km_100k,false,"probability storm above earthquake, without",0.996625,,
+100km_100k,false,storm / earthquake change,1.4351469775659424,1.0596085666327473,1.7818346658816637
+100km_100k,false,"probability storm above earthquake, satellite",0.97675,,
+100km_1m,false,earthquake change,1.3800132363952953,0.9561385757673743,1.9124072005116661
+100km_1m,false,storm / earthquake change (storm without measures),1.3648517967588503,0.875465977134865,1.9015644487466383
+100km_1m,false,"probability storm above earthquake, without",0.88975,,
+100km_1m,false,storm / earthquake change,1.1737273112213518,0.7769316361185273,1.6547516329141907
+100km_1m,false,"probability storm above earthquake, satellite",0.72825,,
+50km_1m,false,earthquake change,0.9995656758413526,0.6458874341541752,1.3383997890814607
+50km_1m,false,storm / earthquake change (storm without measures),1.889380112951819,1.1942731046805675,2.5701424527106655
+50km_1m,false,"probability storm above earthquake, without",0.9905,,
+50km_1m,false,storm / earthquake change,1.6125785175517913,1.0304339688301818,2.2175142929129494
+50km_1m,false,"probability storm above earthquake, satellite",0.971,,
+50km_100k,true,earthquake change,1.0625910097719222,0.8858823573039738,1.3565202376657632
+50km_100k,true,storm / earthquake change (storm without measures),1.6122855784587296,1.1886439761071241,2.007304161728264
+50km_100k,true,"probability storm above earthquake, without",0.99175,,
+50km_100k,true,storm / earthquake change,1.46202430128229,1.0853716132964657,1.8309080151747634
+50km_100k,true,"probability storm above earthquake, satellite",0.9735,,
+100km_100k,true,earthquake change,1.0694734025850656,0.9049508258462703,1.3482277721620015
+100km_100k,true,storm / earthquake change (storm without measures),1.602905472297445,1.1849063112035025,1.977358694096295
+100km_100k,true,"probability storm above earthquake, without",0.992375,,
+100km_100k,true,storm / earthquake change,1.4554572167097488,1.088325349341935,1.8041719911678542
+100km_100k,true,"probability storm above earthquake, satellite",0.977125,,
+100km_1m,true,earthquake change,1.1836362063339947,0.8761394547938386,1.6429953631134815
+100km_1m,true,storm / earthquake change (storm without measures),1.457298509673568,0.9655773340136763,1.9543795954796879
+100km_1m,true,"probability storm above earthquake, without",0.925625,,
+100km_1m,true,storm / earthquake change,1.319600733682706,0.8699239668466268,1.7589539155335845
+100km_1m,true,"probability storm above earthquake, satellite",0.861625,,
+50km_1m,true,earthquake change,0.9992854958883035,0.6805483572280131,1.3841698087091256
+50km_1m,true,storm / earthquake change (storm without measures),1.7405399297794346,1.1140541207123424,2.4445463404075904
+50km_1m,true,"probability storm above earthquake, without",0.9785,,
+50km_1m,true,storm / earthquake change,1.575280510950615,0.9996818922469686,2.1837869302764075
+50km_1m,true,"probability storm above earthquake, satellite",0.962875,,
