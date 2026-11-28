@@ -61,3 +61,6 @@
 
 ## 2026-11-27 (c) — storm intensity and the storm recording trend
 - `results/2026-11-27c-storm-intensity/`: wind (share of exposed people under 33 m/s) and rx5day account for about 6% of the log rise in listed storms per physical storm (3% with country effects); 1.87x of 1.89x remains. Both terms predict listing (LOO +30, dse 7). Physical storm counts and winds show no clear trend; rx5day where storms hit rose in within-country z, not in mm.
+
+## 2026-11-28 — EM-DAT's record of droughts, heat and wildfires
+- `results/2026-11-28-climatological-inventory/` (counts only): drought 645 events, heat wave 353, wildfire 480, cold wave 289 (1981-2025). Heat is 61% European and jumps in 2022-25 (31-34 European countries entered per year); cold waves nearly stop after 2019; the United States has 21% of wildfires. Only 3% of droughts have both start and end day. None reads as a physical frequency; drought could carry a rough occurrence model.
