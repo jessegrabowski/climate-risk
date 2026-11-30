@@ -71,3 +71,9 @@
 ## 2026-11-28 (c) — storm intensity from outside EM-DAT
 - `results/2026-11-28c-storm-intensity-v2/`: satellite wind (ADT-HURSAT 1978-2024), rain along the track, GTSM surge, hours and speed. Of a 1.88x rise in listed storms per physical storm, 1.61x (1.40-1.83) remains; 1.58x with country effects. Share going with the measures 15% (wind, rain and surge alone 7%). Storm/earthquake change 1.68 to 1.44. Surge has no slope; duration has a negative one at a given rain total.
 - New loaders `climate_risk/data/adt_hursat.py`, `gtsm.py`. 2024 ADT files carry provisional storm IDs, so those are matched by path. Run order: `experiments/storm_intensity_v2/` download.py, cases.py, storm_rain.py, measures.py, then `experiments/recording_anchor/intensity_v2.py`.
+
+## 2026-11-28 (d) — four tests before the flood test
+- Forecast test (`results/2026-11-28d-forecast-test/`): fit 1990-2010, predict 2011-2023. rx5day (+68) and rx5day plus cyclone share (+100) beat no climate terms; the published CO2 set does not (+8).
+- Earthquake rules (`results/2026-11-28d-earthquake-sensitivity/`): storm/earthquake recording ratio 1.44, 1.44, 1.61 under three rules; 1.17 (0.78-1.65) at 100 km and 1 million people.
+- Drought (`results/2026-11-28d-drought/`): this year's SPI-3, SPI-12 and soil moisture 1 sd drier go with 2.07 times (1.92-2.21) the chance of a recorded drought start; LOO +138 (dse 18). Earthquake placebo gains nothing, though the three together give 1.07 (1.01-1.14) with population weights. `hazards.py` reads one latitude strip at a time: global soil moisture does not fit in memory.
+- Flood pipeline (`results/2026-11-28d-flood-pipeline/`): the committed version covers 28 river-flow years. It needs the raw daily GloFAS files, so keep them.
