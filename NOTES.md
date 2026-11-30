@@ -77,3 +77,7 @@
 - Earthquake rules (`results/2026-11-28d-earthquake-sensitivity/`): storm/earthquake recording ratio 1.44, 1.44, 1.61 under three rules; 1.17 (0.78-1.65) at 100 km and 1 million people.
 - Drought (`results/2026-11-28d-drought/`): this year's SPI-3, SPI-12 and soil moisture 1 sd drier go with 2.07 times (1.92-2.21) the chance of a recorded drought start; LOO +138 (dse 18). Earthquake placebo gains nothing, though the three together give 1.07 (1.01-1.14) with population weights. `hazards.py` reads one latitude strip at a time: global soil moisture does not fit in memory.
 - Flood pipeline (`results/2026-11-28d-flood-pipeline/`): on all 46 river-flow years, 106,244 physical events; EM-DAT floods matched 56% against 43% with dates moved a year, so match by place next. Some chained events are very long (longest 1,919 days). It needs the raw daily GloFAS files, so keep them.
+
+## 2026-11-28 (e) — floods matched by place
+- `results/2026-11-28e-flood-place-matching/`: with EM-DAT units (3,560 floods, nearly all from 2000), 32% matched by place and date against 17% with dates moved (gap 15, 13-17) and a gap of 11 (9-13) against swapped units. Date only on the same floods: 56% against 43%. Country-only floods (2,030): 56% against 44%.
+- `experiments/flood_pipeline/place_match.py`, after `run.py`.
