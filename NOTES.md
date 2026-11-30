@@ -99,3 +99,8 @@
 ## 2026-11-30 (Q5) — unpriced disasters in the damage model
 - `results/2026-11-30-unpriced-damage/`: a hazard-driven chance of a priced loss beats the single published chance (LOO +1413, held-out +388), but expected totals are about 3.5x the recorded ones (heavy log-normal tail). Dollar levels are not reliable; the size tail needs work.
 - Run order: `main_spec/fits.py`, `unpriced.py`, `calibration.py`.
+
+## 2026-11-30 (Q6) — scenarios
+- `results/2026-11-30-scenarios/`: counts rise about 4-7% at 2 C and 11-20% at 4 C in LAO, NPL, ZMB, BFA, fall in MAR; loss ratios several times larger and very uncertain. Use ratios, not dollar levels.
+- New: `climate_risk/data/cmip6_pr.py`; `spi` takes a reference period; CMIP6 monthly rain in `data/raw/covariates/cmip6_pr/`.
+- Run order: `scenarios/download_pr.py`, `pr_spi.py`, `drought_rain.py`, `project.py` (needs `main_spec` fits).

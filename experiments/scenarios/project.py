@@ -1,0 +1,379 @@
+"""
+Queue Q6: projected event counts, priced losses and drought starts under warming, from the main specification.
+
+Baseline: each country's weather of 1981-2023 as observed, with population, income and the year effect (recording) at
+their 2023 values. A case shifts that weather and nothing else:
+
+    rx5day        by one CMIP6 model's change in standard-deviation units (SSP windows: the model's own run; warming
+                  levels: the model's change per degree times the degrees above 1995-2014)
+    storm rain    millimetres times (1 + the same model's relative change in rx5day)
+    cyclone share times CLIMADA's Knutson 2020 storm-frequency effect (median; 5th and 95th percentile as variants)
+    river flow    held as observed; variant "flow_follows_rain" moves it with rx5day along the observed relation
+    drought       lowest SPI-3 and SPI-12 by the same CMIP6 model's change (SSP) or change per degree (levels)
+
+Each posterior draw is paired with one climate model, the same one for every country, so regional totals add up.
+
+Needs: main_spec/fits.py, main_spec/unpriced.py, scenarios/pr_spi.py and drought_rain.py.
+Usage: ``pixi run python experiments/scenarios/project.py``
+"""
+
+import sys
+
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+import xarray as xr
+
+from scipy.special import expit
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "main_spec"))
+
+from spec import DAMAGE, FLOW, FREQUENCY, IDATA, RAIN, TC, TC_RAIN, build_panel, load_experiment, raw_hazards
+
+from climate_risk.models.damage import MIN_MU
+from climate_risk.models.frequency import MAX_MU
+from climate_risk.models.frequency import MIN_MU as MIN_RATE
+
+unpriced = load_experiment("main_spec", "unpriced", "unpriced")
+emulator = load_experiment("emulator", "emulator", "emulator")
+drought = load_experiment("scenarios", "drought_rain", "drought_rain")
+
+RESULTS = Path("results/2026-11-30-scenarios")
+DELTAS = Path("results/2026-11-24-cmip6-rx5day/country_deltas.parquet")
+EMULATOR = Path("results/2026-11-27b-emulator")
+SPI = Path("data/processed/scenarios/cmip6_spi.parquet")
+CASE_COUNTRIES = ["LAO", "NPL", "CRI", "BFA", "ZMB", "MAR"]
+SEA = ["MMR", "THA", "LAO", "KHM", "VNM", "IDN", "MYS", "PHL", "TLS"]
+LEVELS = (1.5, 2.0, 3.0, 4.0)
+LOSS_VERSIONS = ("a", "b", "d")  # which chance-of-a-loss model; the size model is the same
+DRAWS = 1000
+YEARS_PER_DRAW = 200  # simulated years behind the return-period losses
+NOW = 2023
+
+
+def thin(idata, names: list[str]) -> dict[str, np.ndarray]:
+    posterior = idata["posterior"].to_dataset().stack(s=("chain", "draw"))
+    posterior = posterior.isel(s=np.linspace(0, posterior.sizes["s"] - 1, DRAWS).astype(int)).transpose("s", ...)
+    return {name: posterior[name].load() for name in names}
+
+
+class Linear:
+    """The linear predictor of one fitted model for a country's rows, at the 2023 year effect."""
+
+    def __init__(self, path: Path, panel: pl.DataFrame, features: list[str], extra: tuple[str, ...] = ()) -> None:
+        with xr.open_datatree(path) as idata:
+            kept = thin(idata, ["country_effect", "beta", "year_effect", *extra])
+        self.features = features
+        self.beta = kept["beta"].sel(feature=features).to_numpy()
+        self.country = kept["country_effect"]
+        self.year = kept["year_effect"].sel(year=NOW).to_numpy()
+        self.extra = {name: kept[name].to_numpy() for name in extra}
+        values = panel.select(features).to_numpy()
+        # The standardisation used in fitting: over the rows of the main specification.
+        self.mean, self.sd = values.mean(axis=0), values.std(axis=0)
+        self.values = values
+
+    def __call__(self, iso: str, columns: dict[str, np.ndarray]) -> np.ndarray:
+        """``columns`` holds each feature as rows or draws x rows; returns draws x rows."""
+        shape = np.broadcast_shapes(*[v.shape for v in columns.values()], (DRAWS, 1))
+        out = np.zeros(shape) + (self.country.sel(ISO=iso).to_numpy() + self.year)[:, None]
+        for k, feature in enumerate(self.features):
+            out += self.beta[:, [k]] * ((columns[feature] - self.mean[k]) / self.sd[k])
+        return out
+
+
+def check_standardisation(linear: Linear, panel: pl.DataFrame) -> None:
+    """The scaling above must be the library's, as used in the fits."""
+    _, scaled = unpriced.standardize(panel.to_pandas(), linear.features)
+    mine = (linear.values - linear.mean) / linear.sd
+    assert np.allclose(mine, scaled[[f"{f}__standardized" for f in linear.features]].to_numpy())
+
+
+def climate_cases() -> list[dict]:
+    """Every case: its name, its storm warming, and per climate quantity a table of (ISO, model, change)."""
+    deltas = pl.read_parquet(DELTAS).with_columns(pl.col("model").str.to_lowercase().str.replace_all("-", "_"))
+    warming = pl.read_csv(EMULATOR / "warming_by_model.csv")
+    medians = pl.read_csv(EMULATOR / "warming_by_scenario.csv")
+    base = pl.read_csv(EMULATOR / "baselines.csv")
+    reference, storm_base = base["warming_1995_2014"][0], base["warming_storm_years_1981_2025"][0]
+
+    spi = pl.read_parquet(SPI)
+    history = spi.filter(pl.col("scenario") == "historical").drop("scenario", "window")
+    cds = {"ssp1_2_6": "ssp126", "ssp2_4_5": "ssp245", "ssp3_7_0": "ssp370", "ssp5_8_5": "ssp585"}
+    spi = (
+        spi.filter(pl.col("scenario") != "historical")
+        .with_columns(pl.col("scenario").replace_strict(cds))
+        .join(history, on=["ISO", "model"], suffix="_then")
+        .select(
+            "ISO",
+            "model",
+            "scenario",
+            "window",
+            d3=pl.col("spi3_min") - pl.col("spi3_min_then"),
+            d12=pl.col("spi12_min") - pl.col("spi12_min_then"),
+        )
+    )
+
+    def per_degree(table: pl.DataFrame, columns: list[str]) -> pl.DataFrame:
+        joined = table.join(
+            warming.select("model", "scenario", "window", "warming"), on=["model", "scenario", "window"]
+        )
+        joined = joined.drop_nulls(columns).filter(pl.all_horizontal(pl.col(columns).is_not_nan()))
+        return joined.group_by("ISO", "model").agg(
+            [((pl.col("warming") * pl.col(c)).sum() / (pl.col("warming") ** 2).sum()).alias(c) for c in columns]
+        )
+
+    rain_slope = per_degree(deltas, ["dz", "rel_change_mean"])
+    spi_slope = per_degree(spi, ["d3", "d12"])
+    cases = []
+    for level in LEVELS:
+        step = level - reference
+        cases.append(
+            {
+                "case": f"{level} C",
+                "warming": level,
+                "storm_warming": level - storm_base,
+                "rain": rain_slope.with_columns(pl.col("dz", "rel_change_mean") * step),
+                "spi": spi_slope.with_columns(pl.col("d3", "d12") * step),
+            }
+        )
+    for row in medians.sort("scenario", "window").iter_rows(named=True):
+        mine = (pl.col("scenario") == row["scenario"]) & (pl.col("window") == row["window"])
+        cases.append(
+            {
+                "case": f"{row['scenario']} {row['window']}",
+                "warming": row["above_1850_1900"],
+                "storm_warming": row["above_1850_1900"] - storm_base,
+                "rain": deltas.filter(mine).select("ISO", "model", "dz", "rel_change_mean"),
+                "spi": spi.filter(mine).select("ISO", "model", "d3", "d12"),
+            }
+        )
+    return cases
+
+
+def by_model(table: pl.DataFrame, iso: str, column: str, models: list[str]) -> np.ndarray:
+    """The country's change for each model in ``models``; a model without a value is an error."""
+    lookup = dict(table.filter(pl.col("ISO") == iso).select("model", column).iter_rows())
+    values = np.array([lookup.get(m, np.nan) for m in models], dtype=float)
+    if not np.isfinite(values).all():
+        raise ValueError(f"{iso} {column}: no value for {sorted(set(np.array(models)[~np.isfinite(values)]))}")
+    return values
+
+
+def usable_models(table: pl.DataFrame, countries: list[str], columns: list[str]) -> list[str]:
+    """Models that have every column for every country."""
+    good = table.filter(
+        pl.col("ISO").is_in(countries),
+        pl.all_horizontal(pl.col(columns).is_not_null() & pl.col(columns).is_not_nan()),
+    )
+    counts = good.group_by("model").len().filter(pl.col("len") == len(countries))
+    return sorted(counts["model"].to_list())
+
+
+def band(values: np.ndarray) -> dict[str, float]:
+    low, high = unpriced.interval(values)
+    return {"median": float(np.median(values)), "lb": low, "ub": high}
+
+
+def main() -> None:
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    panel = build_panel()
+    panel = panel.join(raw_hazards().rename({RAIN: "rain_mm_raw", FLOW: "flow_raw"}), on=["ISO", "year"], how="left")
+    countries = sorted(set(CASE_COUNTRIES) | set(SEA) & set(panel["ISO"].unique()))
+    missing = sorted(set(SEA) - set(panel["ISO"].unique()))
+    # How river flow moved with rain within countries, for the variant.
+    follow = float(np.polyfit(panel[RAIN].to_numpy(), panel[FLOW].to_numpy(), 1)[0])
+
+    frequency = Linear(IDATA / "frequency_main.nc", panel, FREQUENCY, ("psi",))
+    size = Linear(IDATA / "damage_main.nc", panel, DAMAGE, ("sigma",))
+    check_standardisation(frequency, panel)
+    check_standardisation(size, panel)
+    priced = unpriced.flags(panel)["priced"].to_numpy()
+    constant = unpriced.constant_chance(int(priced.sum()), panel.height, DRAWS)
+    chances = {v: Linear(IDATA / f"all_occurrence_{v}.nc", panel, DAMAGE) for v in LOSS_VERSIONS if v != "a"}
+
+    storms = emulator.Storms()
+    cases = [{"case": "baseline 2023", "warming": None, "storm_warming": None}, *climate_cases()]
+    drought_panel, _ = drought.drought.build_panel()
+    with xr.open_datatree(drought.FIT) as idata:
+        dry = thin(idata, ["country_effect", "year_effect", "beta"])
+    table = pl.read_parquet(drought.drought.TABLE)
+    spreads = (
+        table.join(drought_panel.select("ISO", "year"), on=["ISO", "year"], how="semi")
+        .group_by("ISO")
+        .agg(pl.col("spi3_min_popmean").std().alias("sd3"), pl.col("spi12_min_popmean").std().alias("sd12"))
+    )
+
+    rows: list[dict] = []
+    flags: list[dict] = []
+    inputs: list[dict] = []
+    totals: dict[tuple, np.ndarray] = {}
+    baseline: dict[tuple, np.ndarray] = {}
+    variants = ("central", "flow_follows_rain", "storm_p05", "storm_p95")
+    for number, case in enumerate(cases):
+        base = number == 0
+        rng = np.random.default_rng(1)
+        if not base:
+            rain_models = usable_models(case["rain"], countries, ["dz", "rel_change_mean"])
+            picked = [rain_models[i] for i in rng.integers(0, len(rain_models), DRAWS)]
+            ratios = {
+                name: storms.ratios(case["storm_warming"], index)
+                for name, index in (("median", 2), ("p05", 0), ("p95", 4))
+            }
+        for iso in countries:
+            mine = panel.filter(pl.col("ISO") == iso).sort("year")
+            now = mine.filter(pl.col("year") == NOW)
+            assert now.height == 1, f"{iso} has no {NOW} row"
+            observed = {f: mine[f].to_numpy() for f in {*FREQUENCY, *DAMAGE}}
+            for control in set(FREQUENCY + DAMAGE) - {RAIN, TC, TC_RAIN, FLOW}:
+                observed[control] = np.full(mine.height, now[control][0])
+            storm_mm = np.expm1(observed[TC_RAIN]) * 100
+            for variant in ("central",) if base else variants:
+                columns = dict(observed)
+                if not base:
+                    dz = by_model(case["rain"], iso, "dz", picked)[:, None]
+                    relative = by_model(case["rain"], iso, "rel_change_mean", picked)[:, None]
+                    ratio = ratios["p05" if variant == "storm_p05" else "p95" if variant == "storm_p95" else "median"]
+                    factor = float(ratio.get(iso, 1.0))
+                    columns[RAIN] = observed[RAIN] + dz
+                    columns[TC] = np.minimum(observed[TC] * factor, 1.0)
+                    columns[TC_RAIN] = np.log1p(storm_mm * np.maximum(1 + relative, 0.0) / 100)
+                    if variant == "flow_follows_rain":
+                        columns[FLOW] = observed[FLOW] + follow * dz
+                    if variant == "central":
+                        inputs.append(
+                            {
+                                "case": case["case"],
+                                "ISO": iso,
+                                "models": len(rain_models),
+                                "rx5day_change_sd_units": float(np.median(dz)),
+                                "rx5day_change_percent": float(np.median(relative) * 100),
+                                "cyclone_share_factor": factor,
+                            }
+                        )
+                    if variant in ("central", "flow_follows_rain"):
+                        share = {
+                            f"{name}_beyond_panel": float((columns[f] > panel[f].max()).mean())
+                            for name, f in (("rain", RAIN), ("storm_rain", TC_RAIN), ("cyclone", TC), ("flow", FLOW))
+                        }
+                        flags.append(
+                            {
+                                "case": case["case"],
+                                "ISO": iso,
+                                "variant": variant,
+                                **share,
+                                "rain_below_panel": float((columns[RAIN] < panel[RAIN].min()).mean()),
+                                "rain_beyond_own_record": float((columns[RAIN] > observed[RAIN].max()).mean()),
+                            }
+                        )
+                linear = frequency(iso, columns)
+                rate = np.clip(np.logaddexp(0.0, linear), MIN_RATE, MAX_MU)
+                values = {"events": (frequency.extra["psi"][:, None] * rate).mean(axis=1)}
+                mu = np.maximum(np.logaddexp(0.0, size(iso, columns)), MIN_MU)
+                sigma = size.extra["sigma"][:, None]
+                mean_size = np.exp(mu + sigma**2 / 2)
+                for version in LOSS_VERSIONS:
+                    if version == "a":
+                        p = np.broadcast_to(constant[:, None], mu.shape)
+                    else:
+                        p = expit(chances[version](iso, columns))
+                    values[f"loss_{version}_musd"] = (p * mean_size).mean(axis=1) / 1000
+                    if iso in CASE_COUNTRIES and variant == "central":
+                        # Simulated yearly totals, with the same random numbers in every case.
+                        draw = np.random.default_rng(2)
+                        row = draw.integers(0, mine.height, (DRAWS, YEARS_PER_DRAW))
+                        hit = draw.random(row.shape) < np.take_along_axis(p, row, axis=1)
+                        z = draw.standard_normal(row.shape)
+                        loss = hit * np.exp(np.take_along_axis(mu, row, axis=1) + sigma * z) / 1000
+                        for period in (4, 10, 50, 100):
+                            rows.append(
+                                {
+                                    "case": case["case"],
+                                    "ISO": iso,
+                                    "variant": variant,
+                                    "quantity": f"loss_{version}_{period}yr_musd",
+                                    "median": float(np.quantile(loss, 1 - 1 / period)),
+                                }
+                            )
+                for quantity, draws in values.items():
+                    key = (iso, variant, quantity)
+                    if base:
+                        for v in variants:
+                            baseline[iso, v, quantity] = draws
+                    record = {"case": case["case"], "ISO": iso, "variant": variant, "quantity": quantity, **band(draws)}
+                    if not base:
+                        change = band(draws / baseline[key])
+                        record |= {"ratio": change["median"], "ratio_lb": change["lb"], "ratio_ub": change["ub"]}
+                    rows.append(record)
+                    if iso in SEA:
+                        total = (case["case"], variant, quantity)
+                        totals[total] = totals.get(total, 0) + draws
+        # Drought: its own climate models (those with monthly rain).
+        if not base:
+            have = [c for c in countries if c in set(drought_panel["ISO"].unique())]
+            spi_models = usable_models(case["spi"], have, ["d3", "d12"])
+            spi_picked = [spi_models[i] for i in rng.integers(0, len(spi_models), DRAWS)]
+        for iso in countries:
+            mine = drought_panel.filter(pl.col("ISO") == iso).sort("year")
+            if mine.is_empty():
+                continue
+            x = np.repeat(mine.select(drought.FEATURES).to_numpy()[None, :, :], DRAWS, axis=0)
+            below = None
+            if not base:
+                spread = spreads.filter(pl.col("ISO") == iso)
+                d3 = by_model(case["spi"], iso, "d3", spi_picked) / spread["sd3"][0]
+                d12 = by_model(case["spi"], iso, "d12", spi_picked) / spread["sd12"][0]
+                x = x + np.stack([d3, d12, d12], axis=1)[:, None, :]
+                low = drought_panel.select(drought.FEATURES).to_numpy().min(axis=0)
+                below = float((x < low).any(axis=2).mean())
+                inputs.append(
+                    {
+                        "case": case["case"],
+                        "ISO": iso,
+                        "models_drought": len(spi_models),
+                        "spi3_change_sd_units": float(np.median(d3)),
+                        "spi12_change_sd_units": float(np.median(d12)),
+                        "drought_inputs_below_panel": below,
+                    }
+                )
+            linear = (dry["country_effect"].sel(ISO=iso).to_numpy() + dry["year_effect"].sel(year=NOW).to_numpy())[
+                :, None
+            ] + np.einsum("drf,df->dr", x, dry["beta"].sel(feature=drought.FEATURES).to_numpy())
+            draws = expit(linear).mean(axis=1)
+            if base:
+                baseline[iso, "central", "drought_start_chance"] = draws
+            record = {
+                "case": case["case"],
+                "ISO": iso,
+                "variant": "central",
+                "quantity": "drought_start_chance",
+                **band(draws),
+            }
+            if not base:
+                change = band(draws / baseline[iso, "central", "drought_start_chance"])
+                record |= {"ratio": change["median"], "ratio_lb": change["lb"], "ratio_ub": change["ub"]}
+            rows.append(record)
+            if iso in SEA:
+                total = (case["case"], "central", "drought_start_chance")
+                totals[total] = totals.get(total, 0) + draws
+        print(f"== {case['case']} done", flush=True)
+
+    for (name, variant, quantity), draws in totals.items():
+        label = "expected_drought_starts" if quantity == "drought_start_chance" else quantity
+        record = {"case": name, "ISO": "sea", "variant": variant, "quantity": label, **band(draws)}
+        if name != "baseline 2023":
+            then = totals["baseline 2023", "central", quantity]
+            change = band(draws / then)
+            record |= {"ratio": change["median"], "ratio_lb": change["lb"], "ratio_ub": change["ub"]}
+        rows.append(record)
+    pl.DataFrame(rows, infer_schema_length=None).write_csv(RESULTS / "projections.csv", float_precision=4)
+    pl.DataFrame(flags).write_csv(RESULTS / "beyond_observed.csv", float_precision=3)
+    pl.DataFrame(inputs, infer_schema_length=None).write_csv(RESULTS / "inputs.csv", float_precision=3)
+    pl.DataFrame(
+        [{"flow_per_rain_sd": follow, "draws": DRAWS, "sea_members_without_rows": " ".join(missing) or "none"}]
+    ).write_csv(RESULTS / "settings.csv")
+
+
+if __name__ == "__main__":
+    main()

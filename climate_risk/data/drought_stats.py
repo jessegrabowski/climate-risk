@@ -21,15 +21,15 @@ def rolling_sum(monthly: np.ndarray, window: int) -> np.ndarray:
     return out
 
 
-def _gamma_scores(sample: np.ndarray) -> np.ndarray:
-    """Standard normal scores of one calendar month's totals (years x cells) under a gamma fitted to them."""
-    known = np.isfinite(sample)
-    positive = known & (sample > 0)
-    count = known.sum(axis=0)
+def _gamma_scores(sample: np.ndarray, reference: np.ndarray) -> np.ndarray:
+    """Standard normal scores of one calendar month's totals (years x cells) under a gamma fitted to ``reference``."""
+    positive = np.isfinite(reference) & (reference > 0)
+    count = np.isfinite(reference).sum(axis=0)
     wet = positive.sum(axis=0)
-    safe = np.where(positive, sample, 1.0)
+    safe = np.where(positive, reference, 1.0)
+    known = np.isfinite(sample)
     with np.errstate(invalid="ignore", divide="ignore"):
-        mean = np.where(positive, sample, 0.0).sum(axis=0) / wet
+        mean = np.where(positive, reference, 0.0).sum(axis=0) / wet
         spread = np.log(mean) - np.where(positive, np.log(safe), 0.0).sum(axis=0) / wet
         # Thom's approximation to the maximum likelihood shape.
         shape = (1.0 + np.sqrt(1.0 + 4.0 * spread / 3.0)) / (4.0 * spread)
@@ -42,7 +42,7 @@ def _gamma_scores(sample: np.ndarray) -> np.ndarray:
     return np.where(known & usable, scores, np.nan)
 
 
-def spi(monthly: np.ndarray, window: int) -> np.ndarray:
+def spi(monthly: np.ndarray, window: int, reference: np.ndarray | None = None) -> np.ndarray:
     """
     Standardized precipitation index of each month, over the ``window`` months ending there.
 
@@ -52,18 +52,22 @@ def spi(monthly: np.ndarray, window: int) -> np.ndarray:
         Precipitation totals, starting in January, one entry per month.
     window : int
         Number of months summed, such as 3 or 12.
+    reference : array of shape (months, ...), optional
+        Totals of the period the distribution is fitted on, starting in January, same cells. Months before its first
+        full window are left out of the fit. Default: ``monthly`` itself.
 
     Returns
     -------
-    index : array of the same shape
-        Gamma distribution fitted separately per calendar month and cell over all years given (zero totals as a
+    index : array of the same shape as ``monthly``
+        Gamma distribution fitted separately per calendar month and cell over the reference years (zero totals as a
         point mass), turned into standard normal scores and limited to +/- 3.5. NaN before the first full window and
-        in cells with fewer than 10 wet years for that calendar month.
+        in cells with fewer than 10 wet reference years for that calendar month.
     """
     totals = rolling_sum(monthly, window)
+    fitted = totals if reference is None else rolling_sum(reference, window)
     out = np.full(totals.shape, np.nan)
     for month in range(MONTHS):
-        out[month::MONTHS] = _gamma_scores(totals[month::MONTHS])
+        out[month::MONTHS] = _gamma_scores(totals[month::MONTHS], fitted[month::MONTHS])
     return out
 
 

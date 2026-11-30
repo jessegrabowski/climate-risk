@@ -47,3 +47,11 @@ def test_yearly_minimum_is_missing_if_a_month_is() -> None:
 
     assert lowest[0] == 0.0
     assert np.isnan(lowest[1])
+
+
+def test_spi_against_a_reference_period_reads_drier_rain_as_negative() -> None:
+    rain = np.random.default_rng(3).gamma(2.0, 50.0, (480, 3))
+    assert np.allclose(ds.spi(rain, 12, reference=rain), ds.spi(rain, 12), equal_nan=True)
+    drier = ds.spi(0.7 * rain[:240], 12, reference=rain)
+    assert drier.shape == (240, 3)
+    assert np.nanmean(drier) < -0.5
