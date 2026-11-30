@@ -81,3 +81,8 @@
 ## 2026-11-28 (e) — floods matched by place
 - `results/2026-11-28e-flood-place-matching/`: with EM-DAT units (3,560 floods, nearly all from 2000), 32% matched by place and date against 17% with dates moved (gap 15, 13-17) and a gap of 11 (9-13) against swapped units. Date only on the same floods: 56% against 43%. Country-only floods (2,030): 56% against 44%.
 - `experiments/flood_pipeline/place_match.py`, after `run.py`.
+
+## 2026-11-30 (Q2) — flood recording curve and temperature without a year effect
+- `results/2026-11-30-flood-recording/`: floods listed per physical flood rose 1.96x (place rule) or 3.33x (date rule), storms 1.75x, earthquakes 1.06x. The place rule changes around 2000, when EM-DAT starts naming districts.
+- `results/2026-11-30-anchored-temperature/`: no usable temperature signal (place: hydro slope near zero, fail; date: negative). Physical flood and storm counts show no GMST trend that can be told from zero.
+- Run order: `flood_pipeline/run.py`, `place_match.py`, `recording_anchor/flood_curves.py`, `reporting_anchor/anchored.py`, `physical_trends.py`.

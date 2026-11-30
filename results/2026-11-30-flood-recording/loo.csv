@@ -1,0 +1,9 @@
+model,against,elpd_difference,dse
+shared,separate,-0.3022475974758745,1.8698145388620246
+common,separate,-0.3995073613558837,4.3453401613602605
+shared_country,separate_country,-1.9657909112730056,1.2289900529956175
+common_country,separate_country,-3.895697901952598,3.708196097722048
+shared_country_date,separate_country_date,-0.6342668445554125,0.9860931182588848
+common_country_date,separate_country_date,-40.55178608294148,9.774967078044744
+shared_country_count,separate_country_count,0.27392183071284215,1.1248445468979615
+common_country_count,separate_country_count,-75.39464945328268,14.276416115967034
