@@ -13,8 +13,8 @@ One command does everything on the years whose raw daily files and annual maxima
 5. matching to EM-DAT floods of the same country: dates overlap, allowing 7 days either side. The same matching with
    every EM-DAT date moved by one year shows how often that happens by chance.
 
-A river cell is one whose return level is at least 100 m3/s. Do not run ``global_annual_stats.py glofas-days`` before
-this has run on all years: that step deletes the raw daily files.
+A river cell is one whose return level is at least 100 m3/s. This needs the raw daily files, which
+``global_annual_stats.py glofas-days`` keeps.
 """
 
 import datetime as dt

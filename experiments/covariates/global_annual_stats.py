@@ -1,12 +1,12 @@
 """
-Build global yearly covariate statistics, one year at a time, deleting each raw file after it is reduced.
+Build global yearly covariate statistics, one year at a time. Raw files other than GloFAS are deleted once reduced.
 
 Steps (run each as a subcommand; every one skips years already done, so it can be stopped and restarted):
 
     era5       ERA5 daily precipitation  -> precip_total, rx5day            (1981-2025)
     era5land   ERA5-Land monthly means   -> soilm_*, t2m_mean, pet_annual   (1981-2025)
     glofas     GloFAS v5.0 daily flow    -> q_annual_max                    (1980-2025, raw files KEPT)
-    glofas-days  fits the 5-year return level, counts days above it, then deletes the raw GloFAS files
+    glofas-days  fits the 5-year return level and counts days above it       (raw GloFAS files KEPT)
     chirps     CHIRPS v2.0 (IRI mirror, 0.25-degree box-average, 50N-50S) -> precip_total, rx5day (1981-2025)
     anomalies  z-scores the ERA5 annual totals against 1991-2020 -> precip_anom_std
 
@@ -169,7 +169,6 @@ def do_glofas_days() -> None:
         target = OUT / f"glofas_days_{year}.nc"
         if not target.exists():
             save(gs.glofas_days_over(RAW / "glofas" / f"glofas_{year}.nc", level), target, year=str(year))
-            (RAW / "glofas" / f"glofas_{year}.nc").unlink()
             _log.info("glofas days %d done", year)
 
 
