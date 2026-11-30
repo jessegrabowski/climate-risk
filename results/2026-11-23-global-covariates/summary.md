@@ -1,4 +1,4 @@
-# Global covariates for estimation (2026-11-23/24) — INTERIM: GloFAS not finished
+# Global covariates for estimation (2026-11-23/24; river flow added 2026-11-30)
 
 Branch `Jan-experiment-climate-module`. No model code changed, nothing refitted. Data is git-ignored and not committed.
 
@@ -8,7 +8,7 @@ Yearly global grids (native grid of each source, 1981-2025) in `data/processed/c
 - `data/processed/covariates/global_admin1_year.parquet` — 3,691 admin-1 units x 45 years.
 - `data/processed/covariates/manifest.json` — one row per source (dataset, version, product, URL, access date 2026-11-24, licence).
 
-Every statistic is given as `_mean` (area-weighted over valid pixels), `_max` (largest pixel in the country) and, for ERA5 and ERA5-Land fields, `_popmean` (GHS-POP weighted, nearest epoch; years before 1990 use the 1990 grid).
+Every statistic is given as `_mean` (area-weighted over valid pixels), `_max` (largest pixel in the country) and, for ERA5, ERA5-Land and GloFAS fields, `_popmean` (GHS-POP weighted, nearest epoch; years before 1990 use the 1990 grid).
 
 | Column | Source | Notes |
 |---|---|---|
@@ -16,10 +16,12 @@ Every statistic is given as `_mean` (area-weighted over valid pixels), `_max` (l
 | `chirps_rx5day`, `chirps_precip` | CHIRPS **v2.0** (IRI mirror), 50S-50N | box-averaged to 0.25 deg on the IRI server, so rx5day is coarser than at 0.05 deg |
 | `soilm_mean`, `soilm_max_month`, `t2m_mean` (deg C), `precip_land`, `pet_annual` | ERA5-Land monthly means | monthly means: max is the wettest month, not a daily maximum. `pet_annual` positive mm |
 | `roni_annual_mean`, `roni_peak` | CPC RONI, file of 2026-11-22 | by year, same for every country |
-| `q_annual_max`, `q_days_over_rp5` | GloFAS v5.0 | **NOT YET BUILT**, see below |
+| `q_annual_max`, `q_days_over_rp5` | GloFAS v5.0, 0.05 deg | largest daily flow of the year; days above the 1980-2025 5-year level |
 
-## GloFAS — pending
-Feasibility passed (one global year: 2.5 GB, 112 min including queue). The full run is 46 single-year requests in one queue, about 2 h or more each, so about 4 days. Running as `experiments/covariates/global_annual_stats.py glofas`; the year-1980 request had been queued 8 h at the time of writing. Raw GloFAS years are KEPT (about 115 GB) until all years exist, because the 5-year return level needs every annual maximum before days over it can be counted; `glofas-days` then fits the level and deletes the raw files. Method: Gumbel distribution by L-moments per river pixel (beta = L2/ln 2, mu = L1 - gamma*beta, level = mu - beta*ln(-ln(1-1/5))), fitted on the 1980-2025 annual maxima, pixels with fewer than 10 valid years left empty. Then re-run `global_country_year.py` and `finalize_global.py`.
+## GloFAS (finished 30 Nov)
+All 46 years (1980-2025). Raw daily files are **kept** (the flood pipeline needs them). `glofas-days` fits a 5-year level per river pixel (Gumbel by L-moments on the annual maxima; pixels with fewer than 10 valid years left empty) and counts the days above it. The country and region tables now hold `q_annual_max` and `q_days_over_rp5` as `_mean`, `_max` and `_popmean`; they also gained a 1980 row with river columns only (other sources start in 1981). All earlier columns are unchanged.
+- **Fixed 30 Nov:** the day-count maps held 0 on pixels without a level (sea, no data), which pulled country means towards zero. Those pixels are now empty, and the tables were rebuilt.
+- The level uses 1980-2025, so a day count for one year uses later years too. This matters for forecast tests.
 Nepal's per-country GloFAS (1980-1982 only) is superseded and was stopped.
 
 ## Checks (`checks.txt`, `map_rx5day_mean.png`)
@@ -44,7 +46,7 @@ CHIRPS v2 (0.05 deg, box clips), ERA5-Land monthly and RONI are on disk for all 
 Tropical cyclones are skipped (IBTrACS/CLIMADA); **Laos and Costa Rica will need them later**.
 
 ## Scripts in plain words (`experiments/covariates/`)
-- `global_annual_stats.py` — the main downloader. For each year it asks Copernicus (or the IRI for CHIRPS) for a whole-world file, boils it down to a few yearly maps (heaviest 5-day rain, annual total, soil moisture, ...), saves those small maps, and deletes the big file. It can be stopped and restarted; finished years are skipped.
+- `global_annual_stats.py` — the main downloader. For each year it asks Copernicus (or the IRI for CHIRPS) for a whole-world file, boils it down to a few yearly maps (heaviest 5-day rain, annual total, soil moisture, ...), saves those small maps, and deletes the big file (GloFAS raw files are kept). It can be stopped and restarted; finished years are skipped.
 - `global_boundaries.py` — cuts the GADM file into one shape per country and one per first-level region.
 - `global_country_year.py` — lays those shapes over each yearly map and writes the average and maximum (and population-weighted average) per country and year.
 - `finalize_global.py` — adds RONI, the `ISO` and `date` keys and writes the manifest.

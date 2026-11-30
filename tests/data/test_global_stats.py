@@ -4,6 +4,7 @@ import xarray as xr
 
 from climate_risk.data.global_stats import (
     daily_precip_stats,
+    glofas_days_over,
     return_level_from_maxima,
     sliding_max_sum,
     standardise_stack,
@@ -51,6 +52,16 @@ def test_return_level_needs_ten_years_and_standardise_has_unit_spread():
     assert np.isnan(level.to_numpy()[0, 0]) and np.isfinite(level.to_numpy()[0, 1])
     z = standardise_stack(stack.where(stack.notnull(), 1.0))
     assert abs(float(z.sel(year=slice(1991, 2020)).isel(latitude=0, longitude=1).std("year", ddof=1)) - 1.0) < 1e-6
+
+
+def test_glofas_days_over_leaves_pixels_without_a_level_empty(tmp_path):
+    flow = np.array([[[5.0, np.nan]], [[20.0, np.nan]], [[30.0, np.nan]]])
+    coords = {"latitude": [0.0], "longitude": [0.0, 1.0]}
+    path = tmp_path / "flow.nc"
+    xr.Dataset({"avg_dis": (("valid_time", "latitude", "longitude"), flow)}, coords=coords).to_netcdf(path)
+    level = xr.DataArray([[10.0, np.nan]], dims=("latitude", "longitude"), coords=coords)
+    days = glofas_days_over(path, level)["q_days_over_rp5"].to_numpy()
+    assert days[0, 0] == 2 and np.isnan(days[0, 1])
 
 
 def test_values_at_points_reads_the_containing_pixel_and_nan_outside(tmp_path):

@@ -124,7 +124,11 @@ def glofas_annual_max(path: Path) -> xr.Dataset:
 
 
 def glofas_days_over(path: Path, level: xr.DataArray) -> xr.Dataset:
-    """Number of days in the year with discharge above each pixel's return ``level``."""
+    """
+    Number of days in the year with discharge above each pixel's return ``level``.
+
+    A pixel without a level (sea, or too few valid years) is NaN, not 0, so area means skip it.
+    """
     data = xr.open_dataset(path)
     time = _time_name(data)
     threshold = wrap_longitude(level.to_dataset(name="level"))["level"]
@@ -136,7 +140,7 @@ def glofas_days_over(path: Path, level: xr.DataArray) -> xr.Dataset:
         with np.errstate(invalid="ignore"):
             count += (slab > limit).sum(axis=0, dtype="int16")
     out = xr.Dataset(
-        {"q_days_over_rp5": (("latitude", "longitude"), count)},
+        {"q_days_over_rp5": (("latitude", "longitude"), np.where(np.isfinite(limit), count, np.nan).astype("float32"))},
         coords={"latitude": data["latitude"], "longitude": data["longitude"]},
     )
     return wrap_longitude(out)

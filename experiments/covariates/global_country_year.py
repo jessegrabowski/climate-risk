@@ -4,7 +4,7 @@ Turn the global yearly covariate grids into a country-year table (and an admin-1
 For every country (GADM outline) and every year it reports, for each statistic:
   <name>_mean     area-weighted mean over the country (valid pixels only)
   <name>_max      largest pixel value inside the country
-  <name>_popmean  population-weighted mean (GHS-POP, nearest epoch), for the ERA5 and ERA5-Land fields only
+  <name>_popmean  population-weighted mean (GHS-POP, nearest epoch), for the ERA5, ERA5-Land and GloFAS fields
 
 Run after global_boundaries.py and global_annual_stats.py:
     pixi run python experiments/covariates/global_country_year.py
@@ -33,8 +33,8 @@ SOURCES = {
     "era5_anom": (["precip_anom_std"], True),
     "chirps_v2": (["precip_total", "rx5day"], False),  # CHIRPS v2.0, IRI mirror, 0.25-degree box average, 50N-50S
     "era5land": (["soilm_mean", "soilm_max_month", "t2m_mean", "precip_land", "pet_annual"], True),
-    "glofas": (["q_annual_max"], False),
-    "glofas_days": (["q_days_over_rp5"], False),
+    "glofas": (["q_annual_max"], True),
+    "glofas_days": (["q_days_over_rp5"], True),
 }
 
 # column names that would otherwise clash between sources
