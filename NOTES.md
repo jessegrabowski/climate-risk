@@ -91,3 +91,7 @@
 - `results/2026-11-30-river-discharge/`: adding the population-weighted largest daily flow to A0 gains 21 (SE 6) on hydro counts; days above the 5-year level gain 9 (4) and add nothing beside it; placebo gains nothing. Q4 takes the largest flow.
 - The flood-day maps now leave pixels without a 5-year level empty (they held 0 before).
 - `experiments/hazard_frequency/river.py`.
+
+## 2026-11-30 (Q4) — main specification
+- `results/2026-11-30-main-spec/spec.md` fixes one model for counts and damages: wettest 5 days, cyclone share, storm-track rain, largest river flow, country and year effects. Code `experiments/main_spec/` (`spec.py`, `fits.py`, `forecast.py`).
+- Gain over published: 310 (31) counts, 114 (16) damages; held-out 2011-2023 better than every earlier list; geophysical placebo clean.
