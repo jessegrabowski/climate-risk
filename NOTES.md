@@ -95,3 +95,7 @@
 ## 2026-11-30 (Q4) — main specification
 - `results/2026-11-30-main-spec/spec.md` fixes one model for counts and damages: wettest 5 days, cyclone share, storm-track rain, largest river flow, country and year effects. Code `experiments/main_spec/` (`spec.py`, `fits.py`, `forecast.py`).
 - Gain over published: 310 (31) counts, 114 (16) damages; held-out 2011-2023 better than every earlier list; geophysical placebo clean.
+
+## 2026-11-30 (Q5) — unpriced disasters in the damage model
+- `results/2026-11-30-unpriced-damage/`: a hazard-driven chance of a priced loss beats the single published chance (LOO +1413, held-out +388), but expected totals are about 3.5x the recorded ones (heavy log-normal tail). Dollar levels are not reliable; the size tail needs work.
+- Run order: `main_spec/fits.py`, `unpriced.py`, `calibration.py`.
