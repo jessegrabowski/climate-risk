@@ -86,3 +86,8 @@
 - `results/2026-11-30-flood-recording/`: floods listed per physical flood rose 1.96x (place rule) or 3.33x (date rule), storms 1.75x, earthquakes 1.06x. The place rule changes around 2000, when EM-DAT starts naming districts.
 - `results/2026-11-30-anchored-temperature/`: no usable temperature signal (place: hydro slope near zero, fail; date: negative). Physical flood and storm counts show no GMST trend that can be told from zero.
 - Run order: `flood_pipeline/run.py`, `place_match.py`, `recording_anchor/flood_curves.py`, `reporting_anchor/anchored.py`, `physical_trends.py`.
+
+## 2026-11-30 (Q3) — river flow in the frequency model
+- `results/2026-11-30-river-discharge/`: adding the population-weighted largest daily flow to A0 gains 21 (SE 6) on hydro counts; days above the 5-year level gain 9 (4) and add nothing beside it; placebo gains nothing. Q4 takes the largest flow.
+- The flood-day maps now leave pixels without a 5-year level empty (they held 0 before).
+- `experiments/hazard_frequency/river.py`.
