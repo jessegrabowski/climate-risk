@@ -1,0 +1,10 @@
+term,period,mean
+population and density,1990-2010,-0.242
+population and density,2011-2023,0.019
+GDP per capita,1990-2010,-0.007
+GDP per capita,2011-2023,-0.068
+hazards,1990-2010,-0.224
+hazards,2011-2023,-0.197
+country effect (all periods),-,1.231
+year effect,1990-2010,0.232
+year effect,2011-2023,0.527

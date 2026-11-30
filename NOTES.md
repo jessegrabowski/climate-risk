@@ -104,3 +104,7 @@
 - `results/2026-11-30-scenarios/`: counts rise about 4-7% at 2 C and 11-20% at 4 C in LAO, NPL, ZMB, BFA, fall in MAR; loss ratios several times larger and very uncertain. Use ratios, not dollar levels.
 - New: `climate_risk/data/cmip6_pr.py`; `spi` takes a reference period; CMIP6 monthly rain in `data/raw/covariates/cmip6_pr/`.
 - Run order: `scenarios/download_pr.py`, `pr_spi.py`, `drought_rain.py`, `project.py` (needs `main_spec` fits).
+
+## 2026-11-30 (Q7) — robustness
+- CHIRPS v3 server reachable but at about 0.1 MB/s: v3 rebuild (about 160 GB) not started, A4 not rerun.
+- `results/2026-11-30-costa-rica/`: over-prediction is mainly a fall in the record (18 events 2001-10, 9 in 2011-23) against a model rise from the shared year effect and population. Cause of the fall not tested. `experiments/main_spec/costa_rica.py`.
