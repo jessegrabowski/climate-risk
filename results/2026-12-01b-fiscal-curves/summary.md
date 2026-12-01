@@ -143,4 +143,4 @@ i and ii share their held-out fits, so they tie on c and the score. Candidate i'
 - GDP of year: 2023 World Bank GDP (constant 2015 US$) x SSP growth x 1.358 (US prices 2015 → 2025).
 - All years, SSPs 1, 2, 3, 5 and seven return periods: `curves.csv`. Command: `pixi run run-country <ISO3|sea> --year <Y> --ssp <1|2|3|5>`.
 - Frozen fits: `data/idata/_frozen_climate-module-v1/` (34 files, verified); hashes in `frozen_fit_hashes.txt`.
-- **Drought rain indices for any year:** not yet built: 17 of 72 monthly-rain files had arrived when this was written. The loss curves do not use drought.
+- **Drought rain indices for any year:** built (20 models, 2015-2100; not used by the loss curves). They reproduce the earlier 2041-60 and 2081-2100 values when computed in the same year blocks. A single run over all years differed in 0.5% of country-model rows for the 3-month index (up to 1.2 units, mostly a few models): the earlier index code is sensitive to where its series starts, probably rounding of near-zero rain in dry cells. Not fixed; the earlier values there are no more reliable.

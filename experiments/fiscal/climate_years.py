@@ -45,6 +45,10 @@ FIRST_TARGET, LAST_CENTRE, END = 2024, 2090, 2100
 SCENARIOS = {1: "ssp1_2_6", 2: "ssp2_4_5", 3: "ssp3_7_0", 5: "ssp5_8_5"}
 # The rainfall index files spell the scenarios without underscores.
 SHORT = {"ssp126": "ssp1_2_6", "ssp245": "ssp2_4_5", "ssp370": "ssp3_7_0", "ssp585": "ssp5_8_5"}
+BAND, BLOCK = 30, 10  # latitude rows and years handled at a time
+# The index is computed block by block, with the two fixed windows as blocks of their own: its running sums carry
+# rounding that depends on where they start, which matters in very dry cells (SPI-3), and this reproduces those windows.
+SPI_BLOCKS = [(2015, 2040), (2041, 2060), (2061, 2080), (2081, 2100)]
 _log = logging.getLogger("climate_years")
 
 
@@ -135,7 +139,7 @@ def build_drought() -> None:
         reference = past.sel(time=slice((BASE[0] - 1) * 12, BASE[1] * 12 + 11)).to_numpy().astype(np.float64)
         for experiment in ("historical", *SCENARIOS.values()):
             if experiment == "historical":
-                field, first, last = past, BASE[0], BASE[1]
+                field, blocks = past, [BASE]
             else:
                 files = archives(cmip6_pr, "pr", model, experiment)
                 if not all(f.exists() for f in files):
@@ -144,26 +148,39 @@ def build_drought() -> None:
                 if any(not np.array_equal(p["latitude"], past["latitude"]) for p in pieces):
                     _log.warning("drought %s %s: grids differ", model, experiment)
                     continue
-                field = xr.concat(pieces, dim="time").sortby("time")
-                first, last = 2015, END
-            # One year before the first, so that its 12-month totals exist.
-            part = field.sel(time=slice((first - 1) * 12, last * 12 + 11))
-            if not np.array_equal(part["time"].to_numpy(), np.arange((first - 1) * 12, last * 12 + 12)):
-                _log.warning("drought %s %s: months incomplete", model, experiment)
-                continue
-            monthly = part.to_numpy().astype(np.float64)
-            years = np.arange(first, last + 1)
-            columns = {}
-            for window in (3, 12):
-                lowest = ds.yearly_minimum(ds.spi(monthly, window, reference=reference))[1:]
-                values = xr.DataArray(
-                    lowest,
-                    dims=("year", "latitude", "longitude"),
-                    coords={"year": years, "latitude": past["latitude"], "longitude": past["longitude"]},
-                )
-                columns[f"spi{window}_min"] = reducer.weighted_mean(to_lattice(values, lon, lat), people)
-            parts.append(yearly_table(isos, years, columns, model=model, experiment=experiment))
-            _log.info("drought %s %s", model, experiment)
+                field, blocks = xr.concat(pieces, dim="time").sortby("time"), SPI_BLOCKS
+            for first, last in blocks:
+                # One year before the first, so that its 12-month totals exist.
+                part = field.sel(time=slice((first - 1) * 12, last * 12 + 11))
+                if not np.array_equal(part["time"].to_numpy(), np.arange((first - 1) * 12, last * 12 + 12)):
+                    _log.warning("drought %s %s: months of %d-%d incomplete", model, experiment, first, last)
+                    continue
+                years = np.arange(first, last + 1)
+                columns = {}
+                for window in (3, 12):
+                    # The index is cell by cell, so latitude bands keep the memory small on the finest grids.
+                    bands = [
+                        ds.yearly_minimum(
+                            ds.spi(
+                                part.isel(latitude=slice(s, s + BAND)).to_numpy().astype(np.float64),
+                                window,
+                                reference=reference[:, s : s + BAND],
+                            )
+                        )[1:].astype(np.float32)
+                        for s in range(0, part.sizes["latitude"], BAND)
+                    ]
+                    values = xr.DataArray(
+                        np.concatenate(bands, axis=1),
+                        dims=("year", "latitude", "longitude"),
+                        coords={"year": years, "latitude": past["latitude"], "longitude": past["longitude"]},
+                    )
+                    country = [
+                        reducer.weighted_mean(to_lattice(values.isel(year=slice(s, s + BLOCK)), lon, lat), people)
+                        for s in range(0, len(years), BLOCK)
+                    ]
+                    columns[f"spi{window}_min"] = np.concatenate(country, axis=0)
+                parts.append(yearly_table(isos, years, columns, model=model, experiment=experiment))
+                _log.info("drought %s %s", model, experiment)
     pl.concat(parts).write_parquet(SPI_YEARLY)
 
 
