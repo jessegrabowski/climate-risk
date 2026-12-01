@@ -120,3 +120,9 @@
 - Tag `climate-module-v1` (local) on `6898292`. `pixi run run-country <ISO3|sea>` writes today, scenario ratios, return periods and `run.json` to `results/runs/` (ignored by git); reproduces the 1 Dec Laos rows. `results/2026-12-01-freeze/summary.md`.
 - Code: `experiments/scenarios/run_country.py`, `file_log.py` (inotify list of files read; Linux only); `project.py` now has `project()` for chosen countries.
 - The fits in `data/idata/` are not in git and not backed up by the tag.
+
+## 2026-12-01 — population and income paths
+- `results/2026-12-01-ssp-exposure/summary.md`: SSP 3.2 growth applied to 2023 values. Priced losses rise mostly through income; the GDP square term lowers counts past about US$2,760 per head (weakly determined).
+- February paper not rerun: its saved fits and forecast files are not in the repo. Its Laos path was read off its figure.
+- Download `data/raw/ssp/` by hand from the URL in `ssp_paths.py`; then `scenarios/economy.py`, `february_compare.py` (need `project.py --tail` output).
+- The CMIP6 temperature series cover only 1995-2014, 2041-60, 2081-2100; crossing years are interpolated.

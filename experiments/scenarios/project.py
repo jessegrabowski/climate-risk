@@ -131,7 +131,7 @@ def return_rows(case: str, iso: str, variant: str, version: str, loss: np.ndarra
     ]
 
 
-def climate_cases() -> list[dict]:
+def climate_cases(levels: tuple[float, ...] = LEVELS) -> list[dict]:
     """Every case: its name, its storm warming, and per climate quantity a table of (ISO, model, change)."""
     deltas = pl.read_parquet(DELTAS).with_columns(pl.col("model").str.to_lowercase().str.replace_all("-", "_"))
     warming = pl.read_csv(EMULATOR / "warming_by_model.csv")
@@ -168,7 +168,7 @@ def climate_cases() -> list[dict]:
     rain_slope = per_degree(deltas, ["dz", "rel_change_mean"])
     spi_slope = per_degree(spi, ["d3", "d12"])
     cases = []
-    for level in LEVELS:
+    for level in levels:
         step = level - reference
         cases.append(
             {
@@ -240,6 +240,29 @@ def region_rows(years: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     position[years - FIRST] = np.arange(len(years))
     row = position[shared - FIRST]
     return np.where(row >= 0, row, rng.integers(0, len(years), row.shape))
+
+
+def shift_weather(
+    case: dict, iso: str, observed: dict, picked: list[str], ratios: dict, variant: str, follow: float
+) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray, float]:
+    """
+    The country's observed weather moved to a case, one climate model per draw.
+
+    Returns the shifted columns, the rx5day change (standard-deviation units and relative, draws x 1) and the factor on
+    cyclone exposure.
+    """
+    columns = dict(observed)
+    dz = by_model(case["rain"], iso, "dz", picked)[:, None]
+    relative = by_model(case["rain"], iso, "rel_change_mean", picked)[:, None]
+    ratio = ratios["p05" if variant == "storm_p05" else "p95" if variant == "storm_p95" else "median"]
+    factor = float(ratio.get(iso, 1.0))
+    storm_mm = np.expm1(observed[TC_RAIN]) * 100
+    columns[RAIN] = observed[RAIN] + dz
+    columns[TC] = np.minimum(observed[TC] * factor, 1.0)
+    columns[TC_RAIN] = np.log1p(storm_mm * np.maximum(1 + relative, 0.0) / 100)
+    if variant == "flow_follows_rain":
+        columns[FLOW] = observed[FLOW] + follow * dz
+    return columns, dz, relative, factor
 
 
 def project(
@@ -314,19 +337,10 @@ def project(
             observed = {f: mine[f].to_numpy() for f in {*FREQUENCY, *DAMAGE}}
             for control in set(FREQUENCY + DAMAGE) - {RAIN, TC, TC_RAIN, FLOW}:
                 observed[control] = np.full(mine.height, now[control][0])
-            storm_mm = np.expm1(observed[TC_RAIN]) * 100
             for variant in ("central",) if base else variants:
                 columns = dict(observed)
                 if not base:
-                    dz = by_model(case["rain"], iso, "dz", picked)[:, None]
-                    relative = by_model(case["rain"], iso, "rel_change_mean", picked)[:, None]
-                    ratio = ratios["p05" if variant == "storm_p05" else "p95" if variant == "storm_p95" else "median"]
-                    factor = float(ratio.get(iso, 1.0))
-                    columns[RAIN] = observed[RAIN] + dz
-                    columns[TC] = np.minimum(observed[TC] * factor, 1.0)
-                    columns[TC_RAIN] = np.log1p(storm_mm * np.maximum(1 + relative, 0.0) / 100)
-                    if variant == "flow_follows_rain":
-                        columns[FLOW] = observed[FLOW] + follow * dz
+                    columns, dz, relative, factor = shift_weather(case, iso, observed, picked, ratios, variant, follow)
                     if variant == "central":
                         inputs.append(
                             {
