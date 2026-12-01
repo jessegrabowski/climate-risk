@@ -126,3 +126,11 @@
 - February paper not rerun: its saved fits and forecast files are not in the repo. Its Laos path was read off its figure.
 - Download `data/raw/ssp/` by hand from the URL in `ssp_paths.py`; then `scenarios/economy.py`, `february_compare.py` (need `project.py --tail` output).
 - The CMIP6 temperature series cover only 1995-2014, 2041-60, 2081-2100; crossing years are interpolated.
+
+## 2026-12-01 (b) — loss curves for a future year
+- `results/2026-12-01b-fiscal-curves/summary.md`. `pixi run run-country <ISO3|sea> --year <Y> --ssp <1|2|3|5>` writes `curve.csv`, `curve.png`, `run.json`.
+- Damage candidate i (frozen fits) passes the three rules; 1990-onward variants fail on Southeast Asia's 10-year total. Rules are weak; levels differ from recent records by up to about 4 times; long return periods untested.
+- Count model: linear ln GDP per capita by the step 2 rule (depends on how the SE is counted); older scenario code still uses the square.
+- Loss prices are constant 2025 US$ (EM-DAT CPI column).
+- Run order: `fiscal/download_years.py`, `climate_years.py rain|warming|drought`, `fits.py`, `evaluate.py counts|damage`, `backtest.py`, `all_curves.py`.
+- Frozen copy of the earlier fits: `data/idata/_frozen_climate-module-v1/`.

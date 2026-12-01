@@ -12,6 +12,7 @@ Only growth is used: value in the path year over the value in 2023, interpolated
 from itertools import pairwise
 from pathlib import Path
 
+import geopandas as gpd
 import numpy as np
 import openpyxl
 import polars as pl
@@ -19,9 +20,11 @@ import polars as pl
 CACHE = Path("data")
 URL = "https://files.ece.iiasa.ac.at/ssp/downloads/ssp_basic_drivers_release_3.2_full.xlsx"
 RAW = CACHE / "raw" / "ssp" / "ssp_basic_drivers_release_3.2_full.xlsx"
-TABLE = CACHE / "processed" / "scenarios" / "ssp_3_2_paths.parquet"
+TABLE = CACHE / "processed" / "scenarios" / "ssp_3_2_paths_all.parquet"
+BOUNDARIES = CACHE / "processed" / "covariates" / "global" / "boundaries_country.gpkg"
 EMULATOR = Path("results/2026-11-27b-emulator")
 NOW = 2023
+SCENARIOS = ["SSP1", "SSP2", "SSP3", "SSP5"]
 MID_YEARS = (2005, 2050, 2090)
 SERIES = {
     ("IIASA-WiC POP 2025", "Population", "million"): "population",
@@ -43,16 +46,33 @@ NAMES = {
     "VNM": "Viet Nam",
     "ZMB": "Zambia",
 }
+# Where the database spells a country differently from the boundary file.
+OTHER_NAMES = {
+    "BRN": "Brunei Darussalam",
+    "COG": "Congo",
+    "MEX": "Mexico",
+    "RUS": "Russian Federation",
+    "STP": "Sao Tome and Principe",
+    "SWZ": "Eswatini",
+    "VIR": "United States Virgin Islands",
+}
+
+
+def country_names() -> dict[str, str]:
+    """The database's name of each country, by ISO3: the boundary file's names, corrected where they differ."""
+    boundaries = gpd.read_file(BOUNDARIES, ignore_geometry=True)
+    names = dict(zip(boundaries["GID_0"], boundaries["NAME_0"], strict=True))
+    return names | OTHER_NAMES | NAMES
 
 
 def read_table() -> pl.DataFrame:
-    """ISO, scenario, quantity, year, value for the countries in ``NAMES``; cached, rebuilt if the download is newer."""
+    """ISO, scenario, quantity, year, value for every country matched by name; cached, rebuilt if the download is newer."""
     if TABLE.exists() and TABLE.stat().st_mtime > RAW.stat().st_mtime:
         return pl.read_parquet(TABLE)
     sheet = openpyxl.load_workbook(RAW, read_only=True)["data"]
     cells = sheet.iter_rows(values_only=True)
     years = [(k, int(h)) for k, h in enumerate(next(cells)) if k >= 5]
-    isos = {name: iso for iso, name in NAMES.items()}
+    isos = {name: iso for iso, name in country_names().items()}
     rows = []
     for row in cells:
         model, scenario, region, variable, unit = row[:5]
@@ -65,9 +85,12 @@ def read_table() -> pl.DataFrame:
             if row[k] is not None
         ]
     table = pl.DataFrame(rows)
-    found = table.filter(pl.col("scenario").is_in(["SSP2", "SSP5"])).select("ISO", "scenario", "quantity").unique()
-    if found.height != len(NAMES) * 2 * len(SERIES):
-        raise ValueError(f"expected {len(NAMES) * 4} country series, found {found.height}")
+    wanted = table.filter(pl.col("ISO").is_in(list(NAMES)), pl.col("scenario").is_in(SCENARIOS))
+    found = wanted.select("ISO", "scenario", "quantity").unique().height
+    if found != len(NAMES) * len(SCENARIOS) * len(SERIES):
+        raise ValueError(
+            f"expected {len(NAMES) * len(SCENARIOS) * len(SERIES)} series of the study countries, found {found}"
+        )
     TABLE.parent.mkdir(parents=True, exist_ok=True)
     table.write_parquet(TABLE)
     return table

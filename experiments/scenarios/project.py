@@ -65,15 +65,17 @@ def thin(idata, names: list[str]) -> dict[str, np.ndarray]:
 
 
 class Linear:
-    """The linear predictor of one fitted model for a country's rows, at the 2023 year effect."""
+    """The linear predictor of one fitted model for a country's rows, at the year effect of ``year`` (2023)."""
 
-    def __init__(self, path: Path, panel: pl.DataFrame, features: list[str], extra: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self, path: Path, panel: pl.DataFrame, features: list[str], extra: tuple[str, ...] = (), year: int = NOW
+    ) -> None:
         with xr.open_datatree(path) as idata:
             kept = thin(idata, ["country_effect", "beta", "year_effect", *extra])
         self.features = features
         self.beta = kept["beta"].sel(feature=features).to_numpy()
         self.country = kept["country_effect"]
-        self.year = kept["year_effect"].sel(year=NOW).to_numpy()
+        self.year = kept["year_effect"].sel(year=year).to_numpy()
         self.extra = {name: kept[name].to_numpy() for name in extra}
         values = panel.select(features).to_numpy()
         # The standardisation used in fitting: over the rows of the main specification.

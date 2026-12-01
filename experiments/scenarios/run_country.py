@@ -14,7 +14,10 @@ Reads the saved fits only; nothing is refitted. Losses use the skewed, size-depe
 Loss version b (hazard-driven chance of a priced loss) is the one to use; a and d are kept for comparison. Dollar
 levels are not reliable: read ratios and orders of magnitude.
 
-Usage: ``pixi run run-country <ISO3|sea>``
+With ``--year`` and ``--ssp`` it writes instead the loss curve of that year (``experiments/fiscal/``): ``curve.csv``,
+``curve.png`` and ``run.json``.
+
+Usage: ``pixi run run-country <ISO3|sea> [--year <YYYY> --ssp <1|2|3|5>]``
 """
 
 import argparse
@@ -72,7 +75,13 @@ def tables(out: Path, name: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="pixi run run-country", description=__doc__.split("\n")[1])
     parser.add_argument("country", help="ISO3 code of a country in the panel, or 'sea'")
+    parser.add_argument("--year", type=int, help="target year of a loss curve (2024-2100); needs --ssp")
+    parser.add_argument("--ssp", type=int, choices=(1, 2, 3, 5), help="pathway of a loss curve; needs --year")
     arguments = parser.parse_args()
+    if (arguments.year is None) != (arguments.ssp is None):
+        parser.error("--year and --ssp go together")
+    if arguments.year is not None and not 2024 <= arguments.year <= 2100:
+        parser.error("--year must lie in 2024-2100")
     name = "sea" if arguments.country.lower() == "sea" else arguments.country.upper()
     started = datetime.now(UTC)
     commit, changed = git("rev-parse", "HEAD"), git("status", "--porcelain", "--untracked-files=no")
@@ -86,16 +95,25 @@ def main() -> None:
         out = RUNS / name / started.strftime("%Y%m%dT%H%M%SZ")
         out.mkdir(parents=True)
         (RUNS / ".gitignore").write_text("*\n")
-        project.project(
-            out,
-            skewed=True,
-            report=[c for c in project.SEA if c in panel] if name == "sea" else [name],
-            return_periods=[] if name == "sea" else [name],
-            region_return_periods=name == "sea",
-        )
+        members = [c for c in project.SEA if c in panel] if name == "sea" else [name]
+        curve = None
+        if arguments.year is not None:
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "fiscal"))
+            import run_curve
+
+            curve = run_curve.run(name, members, arguments.year, arguments.ssp, out)
+        else:
+            project.project(
+                out,
+                skewed=True,
+                report=members,
+                return_periods=[] if name == "sea" else [name],
+                region_return_periods=name == "sea",
+            )
         read = log.files()
 
-    tables(out, name)
+    if curve is None:
+        tables(out, name)
     record = {
         "country": name,
         "started_utc": started.isoformat(timespec="seconds"),
@@ -118,10 +136,21 @@ def main() -> None:
         "pixi_lock_sha256": sha256(Path("pixi.lock")),
         "files_read_sha256": {str(path): sha256(path) for path in read},
     }
+    if curve is not None:  # the scenario-table settings above do not describe a curve
+        for key in ("seeds", "simulated_years_per_draw", "loss_version", "size_model"):
+            del record[key]
+        record |= curve
+        record["seeds"]["saved_fits"] = 1
     (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     with pl.Config(tbl_rows=40, tbl_hide_dataframe_shape=True, fmt_str_lengths=40):
-        for table in ("today", "scenario_ratios", "return_periods"):
-            print(table, pl.read_csv(out / f"{table}.csv"), sep="\n")
+        shown = ("curve",) if curve is not None else ("today", "scenario_ratios", "return_periods")
+        for table in shown:
+            shown_table = pl.read_csv(out / f"{table}.csv")
+            if table == "curve":
+                shown_table = shown_table.select(
+                    "case", "quantity", "median_usd2025", "lb_usd2025", "ub_usd2025", "median_pct_gdp", "calibration"
+                )
+            print(table, shown_table, sep="\n")
     print(f"written to {out}")
 
 
