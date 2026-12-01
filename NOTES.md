@@ -108,3 +108,10 @@
 ## 2026-11-30 (Q7) — robustness
 - CHIRPS v3 server reachable but at about 0.1 MB/s: v3 rebuild (about 160 GB) not started, A4 not rerun.
 - `results/2026-11-30-costa-rica/`: over-prediction is mainly a fall in the record (18 events 2001-10, 9 in 2011-23) against a model rise from the shared year effect and population. Cause of the fall not tested. `experiments/main_spec/costa_rica.py`.
+
+## 2026-11-30b — very large losses
+- `results/2026-11-30-large-losses/`: skew-normal ln(loss) with a spread that falls with predicted size. Expected 1981-2023 total about 4,600 billion US$ against 4,455 recorded (old model about 15,600); LOO +87 (12). Still off for the 1980s, some countries and short periods.
+- Scenario loss levels with it: `results/2026-11-30-large-losses/scenarios/` (use these, with chance version b); counts and drought unchanged.
+- `pm.SkewNormal` logp is -inf a few spreads out on the thin side, hence a custom log density. Skewed fits need the skew bounded at -0.5, given starts and no start jitter on those; without that single chains stick.
+- Run order: `main_spec/fits.py`, `unpriced.py`, `forecast.py`, `size_tail.py`, `tail_effects.py`, then `scenarios/project.py --tail`.
+

@@ -1,0 +1,10 @@
+test,elpd_difference,dse
+"LOO, all priced rows: spread_by_size minus one_spread",26.169283448143688,9.903896197886171
+held-out priced sizes 2011-2023: spread_by_size minus one_spread,15.697810784212626,5.189879147178821
+"LOO, all priced rows: skewed minus one_spread",59.82635374877838,11.618939686706751
+held-out priced sizes 2011-2023: skewed minus one_spread,15.365983651524244,4.90105451353277
+"LOO, all priced rows: skewed_by_size minus one_spread",86.5379922010021,11.610895895294039
+held-out priced sizes 2011-2023: skewed_by_size minus one_spread,28.234562039659515,6.518831106851528
+"LOO, all priced rows: skewed_by_size minus skewed",26.711638452223717,8.343776905722331
+"LOO, all priced rows: skewed_by_size minus spread_by_size",60.36870875285841,11.526026991728564
+"LOO, all priced rows: skewed_by_size minus one_spread",86.5379922010021,11.610895895294039

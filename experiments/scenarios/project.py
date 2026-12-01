@@ -14,7 +14,10 @@ their 2023 values. A case shifts that weather and nothing else:
 Each posterior draw is paired with one climate model, the same one for every country, so regional totals add up.
 
 Needs: main_spec/fits.py, main_spec/unpriced.py, scenarios/pr_spi.py and drought_rain.py.
-Usage: ``pixi run python experiments/scenarios/project.py``
+Usage: ``pixi run python experiments/scenarios/project.py [--tail]``
+
+``--tail`` takes the size of a loss from the skewed, size-dependent model of ``main_spec/size_tail.py`` instead of the
+one-spread log-normal, and writes to the large-losses folder.
 """
 
 import sys
@@ -38,6 +41,8 @@ from climate_risk.models.frequency import MIN_MU as MIN_RATE
 unpriced = load_experiment("main_spec", "unpriced", "unpriced")
 emulator = load_experiment("emulator", "emulator", "emulator")
 drought = load_experiment("scenarios", "drought_rain", "drought_rain")
+tail = load_experiment("main_spec", "size_tail", "size_tail")
+effects = load_experiment("main_spec", "tail_effects", "tail_effects")
 
 RESULTS = Path("results/2026-11-30-scenarios")
 DELTAS = Path("results/2026-11-24-cmip6-rx5day/country_deltas.parquet")
@@ -88,6 +93,27 @@ def check_standardisation(linear: Linear, panel: pl.DataFrame) -> None:
     _, scaled = unpriced.standardize(panel.to_pandas(), linear.features)
     mine = (linear.values - linear.mean) / linear.sd
     assert np.allclose(mine, scaled[[f"{f}__standardized" for f in linear.features]].to_numpy())
+
+
+class LossSize:
+    """The size of a loss under either size model: its mean, and draws of it from fixed random numbers."""
+
+    def __init__(self, panel: pl.DataFrame, *, skewed_by_size: bool) -> None:
+        self.skewed_by_size = skewed_by_size
+        path = IDATA / (f"size_{effects.CHOSEN}_all.nc" if skewed_by_size else "damage_main.nc")
+        extra = ("sigma", "spread_slope", "skew") if skewed_by_size else ("sigma",)
+        self.linear = Linear(path, panel, DAMAGE, extra)
+
+    def __call__(self, iso: str, columns: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+        """Location, spread and skew of ln(loss), as draws x rows (or broadcastable to it)."""
+        mu = np.maximum(np.logaddexp(0.0, self.linear(iso, columns)), MIN_MU)
+        spread = self.linear.extra["sigma"][:, None]
+        alpha = np.zeros((DRAWS, 1))
+        if self.skewed_by_size:
+            slope = self.linear.extra["spread_slope"][:, None]
+            spread = spread * np.exp(slope * (np.clip(mu, *tail.SPAN) - tail.CENTRE))
+            alpha = self.linear.extra["skew"][:, None]
+        return {"mu": mu, "spread": spread, "alpha": alpha}
 
 
 def climate_cases() -> list[dict]:
@@ -177,7 +203,9 @@ def band(values: np.ndarray) -> dict[str, float]:
 
 
 def main() -> None:
-    RESULTS.mkdir(parents=True, exist_ok=True)
+    skewed = "--tail" in sys.argv[1:]
+    results = tail.RESULTS / "scenarios" if skewed else RESULTS
+    results.mkdir(parents=True, exist_ok=True)
     panel = build_panel()
     panel = panel.join(raw_hazards().rename({RAIN: "rain_mm_raw", FLOW: "flow_raw"}), on=["ISO", "year"], how="left")
     countries = sorted(set(CASE_COUNTRIES) | set(SEA) & set(panel["ISO"].unique()))
@@ -186,9 +214,9 @@ def main() -> None:
     follow = float(np.polyfit(panel[RAIN].to_numpy(), panel[FLOW].to_numpy(), 1)[0])
 
     frequency = Linear(IDATA / "frequency_main.nc", panel, FREQUENCY, ("psi",))
-    size = Linear(IDATA / "damage_main.nc", panel, DAMAGE, ("sigma",))
+    size = LossSize(panel, skewed_by_size=skewed)
     check_standardisation(frequency, panel)
-    check_standardisation(size, panel)
+    check_standardisation(size.linear, panel)
     priced = unpriced.flags(panel)["priced"].to_numpy()
     constant = unpriced.constant_chance(int(priced.sum()), panel.height, DRAWS)
     chances = {v: Linear(IDATA / f"all_occurrence_{v}.nc", panel, DAMAGE) for v in LOSS_VERSIONS if v != "a"}
@@ -270,9 +298,9 @@ def main() -> None:
                 linear = frequency(iso, columns)
                 rate = np.clip(np.logaddexp(0.0, linear), MIN_RATE, MAX_MU)
                 values = {"events": (frequency.extra["psi"][:, None] * rate).mean(axis=1)}
-                mu = np.maximum(np.logaddexp(0.0, size(iso, columns)), MIN_MU)
-                sigma = size.extra["sigma"][:, None]
-                mean_size = np.exp(mu + sigma**2 / 2)
+                loss_size = size(iso, columns)
+                mu, sigma = loss_size["mu"], loss_size["spread"]
+                mean_size = tail.expected_size(loss_size)
                 for version in LOSS_VERSIONS:
                     if version == "a":
                         p = np.broadcast_to(constant[:, None], mu.shape)
@@ -285,7 +313,11 @@ def main() -> None:
                         row = draw.integers(0, mine.height, (DRAWS, YEARS_PER_DRAW))
                         hit = draw.random(row.shape) < np.take_along_axis(p, row, axis=1)
                         z = draw.standard_normal(row.shape)
-                        loss = hit * np.exp(np.take_along_axis(mu, row, axis=1) + sigma * z) / 1000
+                        if skewed:  # skew-normal from two normals; the one-spread model uses the first alone
+                            delta = loss_size["alpha"] / np.sqrt(1 + loss_size["alpha"] ** 2)
+                            z = delta * np.abs(z) + np.sqrt(1 - delta**2) * draw.standard_normal(row.shape)
+                        spread = np.take_along_axis(np.broadcast_to(sigma, mu.shape), row, axis=1)
+                        loss = hit * np.exp(np.take_along_axis(mu, row, axis=1) + spread * z) / 1000
                         for period in (4, 10, 50, 100):
                             rows.append(
                                 {
@@ -367,12 +399,12 @@ def main() -> None:
             change = band(draws / then)
             record |= {"ratio": change["median"], "ratio_lb": change["lb"], "ratio_ub": change["ub"]}
         rows.append(record)
-    pl.DataFrame(rows, infer_schema_length=None).write_csv(RESULTS / "projections.csv", float_precision=4)
-    pl.DataFrame(flags).write_csv(RESULTS / "beyond_observed.csv", float_precision=3)
-    pl.DataFrame(inputs, infer_schema_length=None).write_csv(RESULTS / "inputs.csv", float_precision=3)
+    pl.DataFrame(rows, infer_schema_length=None).write_csv(results / "projections.csv", float_precision=4)
+    pl.DataFrame(flags).write_csv(results / "beyond_observed.csv", float_precision=3)
+    pl.DataFrame(inputs, infer_schema_length=None).write_csv(results / "inputs.csv", float_precision=3)
     pl.DataFrame(
         [{"flow_per_rain_sd": follow, "draws": DRAWS, "sea_members_without_rows": " ".join(missing) or "none"}]
-    ).write_csv(RESULTS / "settings.csv")
+    ).write_csv(results / "settings.csv")
 
 
 if __name__ == "__main__":

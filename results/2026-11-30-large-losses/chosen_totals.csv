@@ -1,0 +1,3 @@
+model,sample,recorded_busd,expected_busd_median,simulated_busd_median,simulated_lb,simulated_ub,share_of_simulations_below_recorded,recorded_inside_89
+chance a,all years,4455.399632,1377.5785566742545,1334.8771988188987,962.6163024006606,1961.313991779394,1.0,false
+chance b,all years,4455.399632,4634.115110534172,4571.440869118498,3658.2160336654847,5888.4372948334385,0.4245,true
