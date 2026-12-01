@@ -1,0 +1,4 @@
+candidate,held_out_log_score_2011_23,rule_a,rule_b,rule_c,passes_all,minus_i,se_of_difference
+i,-1920.857,true,true,true,true,0.000,0.000
+ii,-1920.857,true,false,true,false,0.000,0.000
+iii,-1918.324,true,false,true,false,2.533,3.345

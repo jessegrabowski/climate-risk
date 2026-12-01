@@ -97,8 +97,12 @@ def skew_normal_random(mu, sigma, alpha, rng=None, size=None):
     return mu + sigma * (delta * np.abs(first) + np.sqrt(1 - delta**2) * second)
 
 
-def size_model(panel: pl.DataFrame, *, by_size: bool, skewed: bool) -> pm.Model:
-    """ln(loss) of the priced rows of ``panel``; countries, years and scaling come from all of its rows."""
+def size_model(panel: pl.DataFrame, *, by_size: bool, skewed: bool, country_spread: bool = False) -> pm.Model:
+    """
+    ln(loss) of the priced rows of ``panel``; countries, years and scaling come from all of its rows.
+
+    ``country_spread`` adds a hierarchical country term to ln(spread).
+    """
     _, scaled = standardize(panel.to_pandas(), DAMAGE)
     iso_idx, isos = pd.factorize(scaled["ISO"], sort=True)
     row_years = scaled["year"].to_numpy().astype(int)
@@ -121,6 +125,11 @@ def size_model(panel: pl.DataFrame, *, by_size: bool, skewed: bool) -> pm.Model:
         if by_size:
             slope = pm.Normal("spread_slope", mu=0.0, sigma=0.2)
             spread = sigma * pt.exp(slope * (pt.clip(mu, *SPAN) - CENTRE))
+        if country_spread:
+            sd_spread = pm.HalfNormal("country_spread_sd", sigma=0.3)
+            offset = pm.Normal("country_spread_offset", mu=0.0, sigma=1.0, dims="ISO")
+            own = pm.Deterministic("country_spread", sd_spread * offset, dims="ISO")
+            spread = spread * pt.exp(own[iso_idx[priced]])
         if skewed:
             alpha = pm.TruncatedNormal("skew", mu=0.0, sigma=3.0, upper=SKEW_BELOW)
             pm.CustomDist(
@@ -147,6 +156,11 @@ def parts(idata, rows: pl.DataFrame, scaling_rows: pl.DataFrame, thin: int = 1) 
         spread = spread * np.exp(
             unpriced.draws_of(idata, "spread_slope")[::thin][:, None] * (np.clip(mu, *SPAN) - CENTRE)
         )
+    if "country_spread" in posterior:
+        own = posterior["country_spread"].stack(s=("chain", "draw")).transpose("s", "ISO")
+        column = own.indexes["ISO"].get_indexer(rows["ISO"].to_numpy())
+        assert (column >= 0).all()
+        spread = spread * np.exp(own.to_numpy()[::thin][:, column])
     alpha = unpriced.draws_of(idata, "skew")[::thin][:, None] if "skew" in posterior else np.zeros((len(mu), 1))
     return {"mu": mu, "spread": spread, "alpha": alpha}
 

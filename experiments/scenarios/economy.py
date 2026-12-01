@@ -76,7 +76,11 @@ def moved(observed: dict[str, np.ndarray], population: float, income: float) -> 
     return columns
 
 
-def main() -> None:
+def main(count_fit: Path | None = None, out: Path | None = None) -> None:
+    """
+    Run the cases. With ``count_fit``, a count model without the GDP square (task 1 Dec b, step 2) replaces the main
+    one and only the count ratios are written, to ``out``.
+    """
     RESULTS.mkdir(parents=True, exist_ok=True)
     panel = scenarios.build_panel()
     known = set(panel["ISO"].unique())
@@ -87,7 +91,9 @@ def main() -> None:
     crossing: list[pl.DataFrame] = []
     years = case_years(crossing)
 
-    frequency = scenarios.Linear(scenarios.IDATA / "frequency_main.nc", panel, scenarios.FREQUENCY, ("psi",))
+    features = scenarios.FREQUENCY if count_fit is None else [f for f in scenarios.FREQUENCY if f != SQUARE]
+    path = scenarios.IDATA / "frequency_main.nc" if count_fit is None else count_fit
+    frequency = scenarios.Linear(path, panel, features, ("psi",))
     size = scenarios.LossSize(panel, skewed_by_size=True)
     chance = scenarios.Linear(scenarios.IDATA / "all_occurrence_b.nc", panel, scenarios.DAMAGE)
     storms = scenarios.emulator.Storms()
@@ -144,6 +150,8 @@ def main() -> None:
                     "gdp_per_capita_factor": income,
                 }
             )
+            if count_fit is not None:
+                continue  # the checks below do not depend on the count model, or concern the square
             future = runs["E"]
             for variable in (GDP, POPULATION, DENSITY):
                 value = float(future[variable][0])
@@ -204,6 +212,9 @@ def main() -> None:
                         | {"ratio": band["median"], "ratio_lb": band["lb"], "ratio_ub": band["ub"]}
                     )
     table = pl.DataFrame(rows)
+    if count_fit is not None:
+        table.filter(pl.col("quantity") == "events").write_csv(out, float_precision=4)
+        return
 
     # H must be the table already published.
     saved = pl.read_csv(SAVED, infer_schema_length=None).filter(pl.col("variant") == "central")
