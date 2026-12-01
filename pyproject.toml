@@ -196,6 +196,7 @@ verify-placement = "python tools/verify_placement_against_emdat.py"
 verify-geocoder = "python tools/verify_geocoder_against_gadm.py"
 fetch-geonames = "python tools/fetch_geonames.py"
 check-corrections = "python tools/verify_name_corrections.py check"
+run-country = "python experiments/scenarios/run_country.py"
 
 [tool.pytest.ini_options]
 minversion = "8.0"

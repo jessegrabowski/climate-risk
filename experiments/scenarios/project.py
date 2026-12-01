@@ -55,6 +55,7 @@ LOSS_VERSIONS = ("a", "b", "d")  # which chance-of-a-loss model; the size model 
 DRAWS = 1000
 YEARS_PER_DRAW = 200  # simulated years behind the return-period losses
 NOW = 2023
+FIRST = 1981  # first weather year
 
 
 def thin(idata, names: list[str]) -> dict[str, np.ndarray]:
@@ -114,6 +115,20 @@ class LossSize:
             spread = spread * np.exp(slope * (np.clip(mu, *tail.SPAN) - tail.CENTRE))
             alpha = self.linear.extra["skew"][:, None]
         return {"mu": mu, "spread": spread, "alpha": alpha}
+
+
+def return_rows(case: str, iso: str, variant: str, version: str, loss: np.ndarray) -> list[dict]:
+    """Yearly loss exceeded once in 4, 10, 50 and 100 simulated years, pooled over draws."""
+    return [
+        {
+            "case": case,
+            "ISO": iso,
+            "variant": variant,
+            "quantity": f"loss_{version}_{period}yr_musd",
+            "median": float(np.quantile(loss, 1 - 1 / period)),
+        }
+        for period in (4, 10, 50, 100)
+    ]
 
 
 def climate_cases() -> list[dict]:
@@ -202,13 +217,56 @@ def band(values: np.ndarray) -> dict[str, float]:
     return {"median": float(np.median(values)), "lb": low, "ub": high}
 
 
-def main() -> None:
-    skewed = "--tail" in sys.argv[1:]
-    results = tail.RESULTS / "scenarios" if skewed else RESULTS
+def simulate_years(rng: np.random.Generator, p: np.ndarray, size: dict[str, np.ndarray], row: np.ndarray, skewed: bool):
+    """Yearly priced losses (million US$), draws x years: ``row`` picks the weather year behind each simulated one."""
+    mu = size["mu"]
+    hit = rng.random(row.shape) < np.take_along_axis(p, row, axis=1)
+    z = rng.standard_normal(row.shape)
+    if skewed:  # skew-normal from two normals; the one-spread model uses the first alone
+        delta = size["alpha"] / np.sqrt(1 + size["alpha"] ** 2)
+        z = delta * np.abs(z) + np.sqrt(1 - delta**2) * rng.standard_normal(row.shape)
+    spread = np.take_along_axis(np.broadcast_to(size["spread"], mu.shape), row, axis=1)
+    return hit * np.exp(np.take_along_axis(mu, row, axis=1) + spread * z) / 1000
+
+
+def region_rows(years: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """
+    The row of one region member behind each simulated year, so that all members see the same weather year.
+
+    ``years`` are the member's years in row order. Where it has no row for the shared year, one of its own is drawn.
+    """
+    shared = np.random.default_rng(3).integers(FIRST, NOW + 1, (DRAWS, YEARS_PER_DRAW))
+    position = np.full(NOW - FIRST + 1, -1)
+    position[years - FIRST] = np.arange(len(years))
+    row = position[shared - FIRST]
+    return np.where(row >= 0, row, rng.integers(0, len(years), row.shape))
+
+
+def project(
+    results: Path,
+    *,
+    skewed: bool,
+    report: list[str] | None = None,
+    return_periods: list[str] | None = None,
+    region_return_periods: bool = False,
+) -> None:
+    """
+    Write the projection tables to ``results``.
+
+    ``report`` limits the countries computed (default: case countries and Southeast Asia). Climate models are always
+    paired over that default set plus ``report``, so a single country gets the same pairing as in the full run.
+    Southeast Asia totals are written only when all its members are computed. ``return_periods`` lists the countries
+    with simulated return-period losses (default: the case countries).
+    """
     results.mkdir(parents=True, exist_ok=True)
     panel = build_panel()
     panel = panel.join(raw_hazards().rename({RAIN: "rain_mm_raw", FLOW: "flow_raw"}), on=["ISO", "year"], how="left")
-    countries = sorted(set(CASE_COUNTRIES) | set(SEA) & set(panel["ISO"].unique()))
+    known = set(panel["ISO"].unique())
+    pool = sorted(set(CASE_COUNTRIES) | set(SEA) & known | set(report or []))
+    countries = pool if report is None else sorted(report)
+    return_periods = CASE_COUNTRIES if return_periods is None else return_periods
+    whole_sea = set(SEA) & known <= set(countries)
+    region: dict[tuple, np.ndarray] = {}
     missing = sorted(set(SEA) - set(panel["ISO"].unique()))
     # How river flow moved with rain within countries, for the variant.
     follow = float(np.polyfit(panel[RAIN].to_numpy(), panel[FLOW].to_numpy(), 1)[0])
@@ -243,7 +301,7 @@ def main() -> None:
         base = number == 0
         rng = np.random.default_rng(1)
         if not base:
-            rain_models = usable_models(case["rain"], countries, ["dz", "rel_change_mean"])
+            rain_models = usable_models(case["rain"], pool, ["dz", "rel_change_mean"])
             picked = [rain_models[i] for i in rng.integers(0, len(rain_models), DRAWS)]
             ratios = {
                 name: storms.ratios(case["storm_warming"], index)
@@ -299,7 +357,7 @@ def main() -> None:
                 rate = np.clip(np.logaddexp(0.0, linear), MIN_RATE, MAX_MU)
                 values = {"events": (frequency.extra["psi"][:, None] * rate).mean(axis=1)}
                 loss_size = size(iso, columns)
-                mu, sigma = loss_size["mu"], loss_size["spread"]
+                mu = loss_size["mu"]
                 mean_size = tail.expected_size(loss_size)
                 for version in LOSS_VERSIONS:
                     if version == "a":
@@ -307,27 +365,18 @@ def main() -> None:
                     else:
                         p = expit(chances[version](iso, columns))
                     values[f"loss_{version}_musd"] = (p * mean_size).mean(axis=1) / 1000
-                    if iso in CASE_COUNTRIES and variant == "central":
+                    if iso in return_periods and variant == "central":
                         # Simulated yearly totals, with the same random numbers in every case.
                         draw = np.random.default_rng(2)
                         row = draw.integers(0, mine.height, (DRAWS, YEARS_PER_DRAW))
-                        hit = draw.random(row.shape) < np.take_along_axis(p, row, axis=1)
-                        z = draw.standard_normal(row.shape)
-                        if skewed:  # skew-normal from two normals; the one-spread model uses the first alone
-                            delta = loss_size["alpha"] / np.sqrt(1 + loss_size["alpha"] ** 2)
-                            z = delta * np.abs(z) + np.sqrt(1 - delta**2) * draw.standard_normal(row.shape)
-                        spread = np.take_along_axis(np.broadcast_to(sigma, mu.shape), row, axis=1)
-                        loss = hit * np.exp(np.take_along_axis(mu, row, axis=1) + spread * z) / 1000
-                        for period in (4, 10, 50, 100):
-                            rows.append(
-                                {
-                                    "case": case["case"],
-                                    "ISO": iso,
-                                    "variant": variant,
-                                    "quantity": f"loss_{version}_{period}yr_musd",
-                                    "median": float(np.quantile(loss, 1 - 1 / period)),
-                                }
-                            )
+                        loss = simulate_years(draw, p, loss_size, row, skewed)
+                        rows += return_rows(case["case"], iso, variant, version, loss)
+                    if region_return_periods and iso in SEA and variant == "central":
+                        # Own random numbers per member (the same in every case); only the weather year is shared.
+                        draw = np.random.default_rng([4, SEA.index(iso)])
+                        row = region_rows(mine["year"].to_numpy(), draw)
+                        loss = simulate_years(draw, p, loss_size, row, skewed)
+                        region[case["case"], version] = region.get((case["case"], version), 0) + loss
                 for quantity, draws in values.items():
                     key = (iso, variant, quantity)
                     if base:
@@ -338,12 +387,12 @@ def main() -> None:
                         change = band(draws / baseline[key])
                         record |= {"ratio": change["median"], "ratio_lb": change["lb"], "ratio_ub": change["ub"]}
                     rows.append(record)
-                    if iso in SEA:
+                    if iso in SEA and whole_sea:
                         total = (case["case"], variant, quantity)
                         totals[total] = totals.get(total, 0) + draws
         # Drought: its own climate models (those with monthly rain).
         if not base:
-            have = [c for c in countries if c in set(drought_panel["ISO"].unique())]
+            have = [c for c in pool if c in set(drought_panel["ISO"].unique())]
             spi_models = usable_models(case["spi"], have, ["d3", "d12"])
             spi_picked = [spi_models[i] for i in rng.integers(0, len(spi_models), DRAWS)]
         for iso in countries:
@@ -386,11 +435,13 @@ def main() -> None:
                 change = band(draws / baseline[iso, "central", "drought_start_chance"])
                 record |= {"ratio": change["median"], "ratio_lb": change["lb"], "ratio_ub": change["ub"]}
             rows.append(record)
-            if iso in SEA:
+            if iso in SEA and whole_sea:
                 total = (case["case"], "central", "drought_start_chance")
                 totals[total] = totals.get(total, 0) + draws
         print(f"== {case['case']} done", flush=True)
 
+    for (name, version), loss in region.items():
+        rows += return_rows(name, "sea", "central", version, loss)
     for (name, variant, quantity), draws in totals.items():
         label = "expected_drought_starts" if quantity == "drought_start_chance" else quantity
         record = {"case": name, "ISO": "sea", "variant": variant, "quantity": label, **band(draws)}
@@ -405,6 +456,11 @@ def main() -> None:
     pl.DataFrame(
         [{"flow_per_rain_sd": follow, "draws": DRAWS, "sea_members_without_rows": " ".join(missing) or "none"}]
     ).write_csv(results / "settings.csv")
+
+
+def main() -> None:
+    skewed = "--tail" in sys.argv[1:]
+    project(tail.RESULTS / "scenarios" if skewed else RESULTS, skewed=skewed)
 
 
 if __name__ == "__main__":

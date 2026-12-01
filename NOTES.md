@@ -115,3 +115,8 @@
 - `pm.SkewNormal` logp is -inf a few spreads out on the thin side, hence a custom log density. Skewed fits need the skew bounded at -0.5, given starts and no start jitter on those; without that single chains stick.
 - Run order: `main_spec/fits.py`, `unpriced.py`, `forecast.py`, `size_tail.py`, `tail_effects.py`, then `scenarios/project.py --tail`.
 
+
+## 2026-12-01 — freeze and package
+- Tag `climate-module-v1` (local) on `6898292`. `pixi run run-country <ISO3|sea>` writes today, scenario ratios, return periods and `run.json` to `results/runs/` (ignored by git); reproduces the 1 Dec Laos rows. `results/2026-12-01-freeze/summary.md`.
+- Code: `experiments/scenarios/run_country.py`, `file_log.py` (inotify list of files read; Linux only); `project.py` now has `project()` for chosen countries.
+- The fits in `data/idata/` are not in git and not backed up by the tag.
