@@ -215,6 +215,11 @@ the loader's directory in the cache. A year already there needs no key.
        2024, one request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
+   * - CMIP6 extreme precipitation index
+     - Yearly largest five-day precipitation total (Rx5day) from one CMIP6 climate model, for the historical run
+       or a scenario, on the model's own grid. One request per model and experiment.
+     - CMIP6 indicators dataset licence (CICERO)
+     - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
@@ -230,7 +235,9 @@ Setting up access takes four steps, once per machine and once per dataset for th
 
 4. Accept the dataset's license on the Download tab of its page, at the bottom under the terms of
    use. For GTSM that is
-   https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download.
+   https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download,
+   and for the CMIP6 extreme precipitation index
+   https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
