@@ -59,6 +59,7 @@ the license and the expected path until it is there.
     :toctree: generated/
 
     ~pwt.load_pwt_data
+    ~ssp.load_ssp_paths
     ~rbi.load_rbi_quarterly_gdp
     ~rbi.load_rbi_current_account
     ~rbi.load_rbi_cpi
@@ -109,6 +110,8 @@ returns the frame the loader caches.
     ~partner_activity.transform_partner_activity
     ~weo.transform_government_debt
     ~pwt.transform_pwt
+    ~ssp.transform_ssp_paths
+    ~ssp.database_names
     ~rbi.transform_quarterly_gdp
     ~rbi.transform_current_account
     ~rbi.transform_all_india_cpi
