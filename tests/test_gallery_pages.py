@@ -21,6 +21,7 @@ from climate_risk.data.ipcc import IPCC
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.pwt import PWT
 from climate_risk.data.source import ApiSource, DataSource, ManualSource, VendoredSource
+from climate_risk.data.usgs import COMCAT_LARGE_SHALLOW
 from climate_risk.data.world_bank import WORLD_BANK
 from climate_risk.data_functions.emdat_processing import EMDAT
 from climate_risk.data_functions.rivers_data_loader import RIVERS
@@ -38,6 +39,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "climate/ipcc": IPCC,
     "hazard/emdat": EMDAT,
     "hazard/geo_disasters": GEO_DISASTERS,
+    "hazard/usgs": COMCAT_LARGE_SHALLOW,
     "economic/world_bank": WORLD_BANK,
     "economic/fred": FRED,
     "economic/pwt": PWT,
