@@ -215,6 +215,11 @@ the loader's directory in the cache. A year already there needs no key.
        2024, one request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
+   * - ERA5 daily statistics
+     - Daily precipitation totals from the ECMWF reanalysis, on a 0.25 degree grid from 1940, one
+       request per year and region.
+     - CC BY 4.0
+     - :func:`~climate_risk.data.era5.load_era5_precipitation`
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
@@ -230,7 +235,9 @@ Setting up access takes four steps, once per machine and once per dataset for th
 
 4. Accept the dataset's license on the Download tab of its page, at the bottom under the terms of
    use. For GTSM that is
-   https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download.
+   https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download,
+   and for ERA5 daily statistics
+   https://cds.climate.copernicus.eu/datasets/derived-era5-single-levels-daily-statistics?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
