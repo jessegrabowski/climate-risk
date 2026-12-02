@@ -56,8 +56,7 @@ Raw downloads keep the filename their publisher uses, at the top of the cache:
     emdat.xlsx
 
 Sources that unpack into many files, or that are fetched per country, per epoch or per scenario,
-get a subdirectory of their own: ``adt_hursat/``, ``chirps/``, ``forcing/``, ``gadm/``, ``geo_disasters/``,
-``geonames/``, ``ghsl/``, ``gpcc/``, ``gtsm/``, ``osm/``, ``rbi/``, ``rivers/`` and ``shapefiles/``. Overlaps and
+get a subdirectory of their own: ``adt_hursat/``, ``chirps/``, ``forcing/``, ``gadm/``, ``geo_disasters/``, ``geonames/``, ``ghsl/``, ``glofas/``, ``gpcc/``, ``gtsm/``, ``osm/``, ``rbi/``, ``rivers/``, ``shapefiles/``,
 distances measured on a grid's cells are kept under ``cell_samples/``.
 
 Derived frames, meaning anything a loader computed rather than downloaded, are stored as parquet

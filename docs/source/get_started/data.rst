@@ -215,6 +215,11 @@ the loader's directory in the cache. A year already there needs no key.
        2024, one request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
+   * - GloFAS river discharge
+     - Daily river discharge from the Global Flood Awareness System's reanalysis, on a 0.05 degree grid from 1979,
+       one request per year and region.
+     - CEMS-FLOODS datasets licence
+     - :func:`~climate_risk.data.glofas.load_glofas_discharge`
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
@@ -230,7 +235,9 @@ Setting up access takes four steps, once per machine and once per dataset for th
 
 4. Accept the dataset's license on the Download tab of its page, at the bottom under the terms of
    use. For GTSM that is
-   https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download.
+   https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download,
+   and for GloFAS river discharge, on the separate flood data store,
+   https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
