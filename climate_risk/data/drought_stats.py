@@ -13,11 +13,21 @@ MONTHS = 12
 
 
 def rolling_sum(monthly: np.ndarray, window: int) -> np.ndarray:
-    """Sum of the ``window`` months ending in each month; NaN until a full window exists."""
-    total = np.cumsum(monthly, axis=0, dtype=np.float64)
-    out = np.full(monthly.shape, np.nan)
-    out[window - 1 :] = total[window - 1 :]
-    out[window:] -= total[:-window]
+    """
+    Sum of the ``window`` months ending in each month; NaN until a full window exists.
+
+    Each window is summed from its own months, in the same order wherever the series starts. Differencing a running
+    total instead would give a window's sum a rounding error that grows with the total before it, which turns the
+    near-zero totals of dry cells into zero, negative or positive values depending on the start of the series.
+    """
+    months = np.asarray(monthly, dtype=np.float64)
+    out = np.full(months.shape, np.nan)
+    if months.shape[0] >= window:
+        count = months.shape[0] - window + 1
+        total = months[:count].copy()
+        for lag in range(1, window):
+            total += months[lag : lag + count]
+        out[window - 1 :] = total
     return out
 
 

@@ -55,3 +55,25 @@ def test_spi_against_a_reference_period_reads_drier_rain_as_negative() -> None:
     drier = ds.spi(0.7 * rain[:240], 12, reference=rain)
     assert drier.shape == (240, 3)
     assert np.nanmean(drier) < -0.5
+
+
+def test_spi_does_not_depend_on_where_the_series_starts_in_a_dry_cell() -> None:
+    rng = np.random.default_rng(1)
+    months = np.arange(87 * 12) % 12
+    # Rain in July and August, otherwise tiny positive amounts or none: window totals far below the running total.
+    rain = np.where(
+        (months >= 6) & (months <= 7), rng.gamma(1.5, 8, months.size), 10.0 ** rng.uniform(-14, -3, months.size)
+    )
+    rain[(months < 6) & (rng.random(months.size) < 0.3)] = 0.0
+    rain = rain.astype(np.float32).astype(np.float64)[:, None]
+    reference = rain[: 20 * 12]
+    whole = ds.yearly_minimum(ds.spi(rain, 3, reference=reference))
+    for first in (24, 48, 72):
+        part = ds.yearly_minimum(ds.spi(rain[(first - 1) * 12 :], 3, reference=reference))
+        np.testing.assert_array_equal(whole[first - 1 :][1:], part[1:])
+
+
+def test_rolling_sum_matches_a_direct_sum_of_each_window() -> None:
+    values = np.random.default_rng(0).gamma(0.3, 5.0, (50, 4))
+    expected = np.array([values[i - 11 : i + 1].sum(axis=0) for i in range(11, 50)])
+    np.testing.assert_allclose(ds.rolling_sum(values, 12)[11:], expected, rtol=1e-12)
