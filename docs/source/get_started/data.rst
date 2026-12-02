@@ -240,6 +240,11 @@ the loader's directory in the cache. A year already there needs no key.
        or a scenario, on the model's own grid. One request per variable, model and experiment, for the whole run.
      - CMIP6 - Data Access - Terms of Use
      - :func:`~climate_risk.data.cmip6_monthly.load_cmip6_monthly`
+   * - GloFAS river discharge
+     - Daily river discharge from the Global Flood Awareness System's reanalysis, on a 0.05 degree grid from 1979,
+       one request per year and region.
+     - CEMS-FLOODS datasets licence
+     - :func:`~climate_risk.data.glofas.load_glofas_discharge`
 
 A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
 December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the
@@ -269,8 +274,10 @@ Setting up access takes four steps, once per machine and once per dataset for th
    https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means?tab=download,
    for the CMIP6 extreme precipitation index
    https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download,
-   and for the CMIP6 monthly data
-   https://cds.climate.copernicus.eu/datasets/projections-cmip6?tab=download.
+   for the CMIP6 monthly data
+   https://cds.climate.copernicus.eu/datasets/projections-cmip6?tab=download,
+   and for GloFAS river discharge, on the separate flood data store,
+   https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
