@@ -24,6 +24,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~hadcrut.load_global_temperature
     ~usgs.load_comcat_earthquakes
     ~roni.load_roni_data
+    ~ibtracs.load_ibtracs
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
@@ -83,6 +84,7 @@ returns the frame the loader caches.
     ~hadcrut.transform_global_temperature
     ~usgs.transform_comcat
     ~roni.transform_roni
+    ~ibtracs.transform_ibtracs
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
