@@ -17,6 +17,7 @@ from climate_risk.data.geonames import country_dump
 from climate_risk.data.ghsl import population_source
 from climate_risk.data.gpcc import FULL_DATA
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
+from climate_risk.data.ibtracs import IBTRACS
 from climate_risk.data.ipcc import IPCC
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.pwt import PWT
@@ -43,6 +44,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "hazard/emdat": EMDAT,
     "hazard/geo_disasters": GEO_DISASTERS,
     "hazard/usgs": COMCAT_LARGE_SHALLOW,
+    "hazard/ibtracs": IBTRACS,
     "economic/world_bank": WORLD_BANK,
     "economic/fred": FRED,
     "economic/pwt": PWT,
