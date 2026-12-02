@@ -61,6 +61,7 @@ def test_the_request_is_the_consolidated_discharge_of_version_5_for_every_day_of
     assert request["product_type"] == ["consolidated"]
     assert request["variable"] == ["average_river_discharge_in_the_last_24_hours"]
     assert request["year"] == ["2005"]
+    assert isinstance(request["month"], list) and isinstance(request["day"], list)
     assert (len(request["month"]), len(request["day"])) == (12, 31)
     assert "area" not in request
 
