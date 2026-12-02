@@ -12,7 +12,7 @@ def data_store(monkeypatch):
 
     class FakeClient:
         def __init__(self, **kwargs):
-            pass
+            requests.append(("client", kwargs))
 
         def retrieve(self, dataset, request, target):
             requests.append((dataset, request))
@@ -30,14 +30,14 @@ def test_the_answer_lands_at_the_target(tmp_path, data_store):
     target = copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "gtsm" / "2005.zip")
 
     assert target.read_text() == "2005"
-    assert data_store == [("gtsm", {"year": "2005"})]
+    assert data_store == [("client", {"quiet": True}), ("gtsm", {"year": "2005"})]
 
 
 def test_a_present_target_is_not_requested_again(tmp_path, data_store):
     copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip")
     copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip")
 
-    assert len(data_store) == 1
+    assert len(data_store) == 2
 
 
 def test_force_requests_again(tmp_path, data_store):
@@ -47,6 +47,27 @@ def test_force_requests_again(tmp_path, data_store):
     copernicus.retrieve("gtsm", {"year": "2005"}, target, force=True)
 
     assert target.read_text() == "2005"
+
+
+def test_a_dataset_on_another_store_is_requested_from_it(tmp_path, data_store):
+    copernicus.retrieve("flood", {"year": "2005"}, tmp_path / "2005.nc", data_store=copernicus.FLOOD_DATA_STORE)
+
+    assert data_store[0] == ("client", {"url": "https://ewds.climate.copernicus.eu/api", "quiet": True})
+
+
+def test_the_setup_steps_point_to_the_license_page_on_the_store_that_serves_the_dataset(
+    tmp_path, data_store, monkeypatch
+):
+    monkeypatch.delenv("CDSAPI_KEY")
+    monkeypatch.setenv("CDSAPI_RC", str(tmp_path / ".cdsapirc"))
+
+    with pytest.raises(
+        FileNotFoundError, match=r"ewds\.climate\.copernicus\.eu/datasets/flood\?tab=download"
+    ) as raised:
+        copernicus.retrieve("flood", {}, tmp_path / "a.nc", data_store=copernicus.FLOOD_DATA_STORE)
+
+    # The key is the Climate Data Store's whichever store serves the dataset, so that is the url the steps write.
+    assert "url: https://cds.climate.copernicus.eu/api" in str(raised.value)
 
 
 def test_a_failed_request_leaves_no_target(tmp_path, data_store):
