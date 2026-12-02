@@ -50,8 +50,8 @@ def test_the_request_names_one_variable_one_model_and_every_month_of_the_years()
     assert request["variable"] == "precipitation"
     assert request["model"] == "access_cm2"
     assert request["year"] == ["2040", "2041"]
+    assert isinstance(request["month"], list) and len(request["month"]) == 12
     assert request["month"][0] == "01"
-    assert len(request["month"]) == 12
     assert request["temporal_resolution"] == "monthly"
 
 
