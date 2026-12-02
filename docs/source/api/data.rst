@@ -21,6 +21,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~co2.load_co2_data
     ~ocean_heat.load_ocean_heat_data
     ~hadcrut.load_hadcrut_data
+    ~hadcrut.load_global_temperature
     ~usgs.load_comcat_earthquakes
     ~roni.load_roni_data
     ~gpcc.load_gpcc_data
@@ -79,6 +80,7 @@ returns the frame the loader caches.
     ~co2.transform_co2
     ~ocean_heat.transform_ocean_heat
     ~hadcrut.transform_hadcrut
+    ~hadcrut.transform_global_temperature
     ~usgs.transform_comcat
     ~roni.transform_roni
     ~gpcc.transform_gpcc

@@ -1,5 +1,7 @@
 import dataclasses
 
+from datetime import date
+
 import geopandas as gpd
 import numpy as np
 import pandas as pd
@@ -10,7 +12,15 @@ import xarray as xr
 from shapely.geometry import box
 
 from climate_risk.data import hadcrut
-from climate_risk.data.hadcrut import HADCRUT, load_hadcrut_data, temperature_on_cells, transform_hadcrut
+from climate_risk.data.hadcrut import (
+    HADCRUT,
+    HADCRUT_GLOBAL_MONTHLY,
+    load_global_temperature,
+    load_hadcrut_data,
+    temperature_on_cells,
+    transform_global_temperature,
+    transform_hadcrut,
+)
 from climate_risk.geo.raster import build_cell_grid, dissolve_place_boundary
 from tests.conftest import toy_world, toy_world_with_places
 
@@ -201,3 +211,57 @@ def test_force_reload_downloads_the_record_again_and_rereads_it(tmp_path, grid, 
 
     assert temperature_on_cells(grid, tmp_path, force_reload=True)["tas_mean"].unique().tolist() == [2.0]
     assert requested == [HADCRUT.url]
+
+
+def published_global_series(path, anomalies):
+    """Write a summary-series file holding one anomaly per month from January 1990, stamped mid-month as the Met
+    Office does."""
+    time = pd.date_range("1990-01-01", periods=len(anomalies), freq="MS") + pd.Timedelta(days=14)
+    xr.Dataset(
+        {"tas_mean": ("time", anomalies), "tas_lower": ("time", np.zeros(len(anomalies)))}, coords={"time": time}
+    ).to_netcdf(path)
+
+    return path.read_bytes()
+
+
+def test_each_month_is_dated_to_its_first_day_and_keeps_the_best_estimate():
+    time = np.array(["1990-02-15", "1990-01-16T12:00"], dtype="datetime64[ns]")
+    raw = xr.Dataset({"tas_mean": ("time", [0.2, 0.1]), "tas_lower": ("time", [0.0, 0.0])}, coords={"time": time})
+
+    series = transform_global_temperature(raw)
+
+    assert series.to_dict(as_series=False) == {"Date": [date(1990, 1, 1), date(1990, 2, 1)], "gmst": [0.1, 0.2]}
+
+
+def test_a_part_year_is_returned_as_published(tmp_path, serve_downloads):
+    """The series ends a few months into the year, and whether to average those months is the caller's call."""
+    serve_downloads({HADCRUT_GLOBAL_MONTHLY.url: published_global_series(tmp_path / "upstream.nc", [0.1] * 12 + [0.5])})
+
+    series = load_global_temperature(tmp_path)
+
+    assert series.height == 13
+    assert series.row(-1) == (date(1991, 1, 1), 0.5)
+
+
+def test_a_warm_global_series_survives_the_raw_download_being_deleted(tmp_path, serve_downloads):
+    requested = serve_downloads(
+        {HADCRUT_GLOBAL_MONTHLY.url: published_global_series(tmp_path / "upstream.nc", [0.1, 0.3])}
+    )
+    first = load_global_temperature(tmp_path)
+    HADCRUT_GLOBAL_MONTHLY.path(tmp_path).unlink()
+
+    assert load_global_temperature(tmp_path).equals(first)
+    assert requested == [HADCRUT_GLOBAL_MONTHLY.url]
+
+
+def test_force_reload_downloads_the_extended_global_series(tmp_path, serve_downloads):
+    """The Met Office extends the series as months are published, and refreshing is the only way to pick them up."""
+    serve_downloads({HADCRUT_GLOBAL_MONTHLY.url: published_global_series(tmp_path / "upstream.nc", [0.1, 0.3])})
+    load_global_temperature(tmp_path)
+
+    requested = serve_downloads(
+        {HADCRUT_GLOBAL_MONTHLY.url: published_global_series(tmp_path / "upstream.nc", [0.1, 0.3, 0.5])}
+    )
+
+    assert load_global_temperature(tmp_path, force_reload=True).row(-1) == (date(1990, 3, 1), 0.5)
+    assert requested == [HADCRUT_GLOBAL_MONTHLY.url, HADCRUT_GLOBAL_MONTHLY.url]

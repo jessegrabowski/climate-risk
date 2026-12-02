@@ -4,9 +4,10 @@ from pathlib import Path
 
 import geopandas as gpd
 import pandas as pd
+import polars as pl
 import xarray as xr
 
-from climate_risk.data.cache import builder_fingerprint, cached, pandas_parquet
+from climate_risk.data.cache import builder_fingerprint, cached, pandas_parquet, polars_parquet
 from climate_risk.data.fetch import fetch
 from climate_risk.data.frequency import MONTHS_PER_PERIOD
 from climate_risk.data.source import DataSource
@@ -26,6 +27,22 @@ HADCRUT = DataSource(
         "provided under an Open Government License."
     ),
     retrieved="2026-08-05",
+)
+
+# The UEA mirror serves the gridded fields but not the summary series, so this one comes from the Met Office.
+HADCRUT_GLOBAL_MONTHLY = DataSource(
+    url=(
+        "https://www.metoffice.gov.uk/hadobs/hadcrut5/data/HadCRUT.5.0.2.0/analysis/diagnostics/"
+        "HadCRUT.5.0.2.0.analysis.summary_series.global.monthly.nc"
+    ),
+    filename="HadCRUT.5.0.2.0.analysis.summary_series.global.monthly.nc",
+    license="Open Government License v3",
+    citation=(
+        "HadCRUT.5.0.2.0 global monthly summary series, obtained from "
+        "https://www.metoffice.gov.uk/hadobs/hadcrut5 and \u00a9 British Crown Copyright, Met Office, "
+        "provided under an Open Government License."
+    ),
+    retrieved="2026-12-01",
 )
 
 # The gridded record starts long before the panel does, and the early years are sparse.
@@ -212,4 +229,66 @@ def temperature_on_cells(grid: CellGrid, cache_dir: Path, *, force_reload: bool 
             "reading": builder_fingerprint(build, annual_anomalies, locate_boxes, HADCRUT),
         },
         force=force_reload,
+    )
+
+
+def transform_global_temperature(raw: xr.Dataset) -> pl.DataFrame:
+    """
+    Date each month's best-estimate global anomaly to the first day of the month.
+
+    Parameters
+    ----------
+    raw : Dataset
+        The published summary series, with ``tas_mean`` over ``time``, one step per month.
+
+    Returns
+    -------
+    series : DataFrame
+        One row per month, with ``Date`` and ``gmst`` in degrees C relative to 1961 to 1990, sorted by date.
+    """
+    return (
+        pl.DataFrame({"Date": raw["time"].to_numpy(), "gmst": raw["tas_mean"].to_numpy().astype("float64")})
+        .with_columns(pl.col("Date").dt.month_start().dt.date())
+        .sort("Date")
+    )
+
+
+def load_global_temperature(cache_dir: Path, *, force_reload: bool = False) -> pl.DataFrame:
+    """
+    Load HadCRUT5's global monthly mean surface temperature anomaly.
+
+    Parameters
+    ----------
+    cache_dir : Path
+        Directory the source caches live under.
+    force_reload : bool, optional
+        Download again and rebuild the cache rather than reading it. Default False.
+
+    Returns
+    -------
+    series : DataFrame
+        See :func:`transform_global_temperature`. The last year holds only the months published when the file was
+        built, so an annual mean over it needs the caller's decision.
+
+    Examples
+    --------
+    .. code-block:: python
+
+        from pathlib import Path
+
+        from climate_risk.data.hadcrut import load_global_temperature
+
+        gmst = load_global_temperature(Path("data"))
+    """
+
+    def build() -> pl.DataFrame:
+        # Fetching inside the builder keeps a warm cache from reaching the network.
+        raw = fetch(HADCRUT_GLOBAL_MONTHLY, cache_dir, force=force_reload)
+        with xr.open_dataset(raw) as published:
+            return transform_global_temperature(published)
+
+    reading = builder_fingerprint(build, transform_global_temperature, HADCRUT_GLOBAL_MONTHLY)
+
+    return cached(
+        cache_dir, "global_temperature", build, polars_parquet(), params={"reading": reading}, force=force_reload
     )
