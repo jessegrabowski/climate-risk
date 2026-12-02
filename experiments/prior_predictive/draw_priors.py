@@ -49,10 +49,10 @@ def hierarchy(
     }
 
 
-def counts_prior(rng, draws, design, **kw) -> dict:
+def counts_prior(rng, draws, design, alpha_rate=1.0, **kw) -> dict:
     out = hierarchy(rng, draws, len(design.isos), len(design.years), design.X.shape[1], **kw)
     out["psi"] = rng.beta(1.0, 1.0, draws)
-    out["alpha"] = rng.gamma(2.0, 1.0, draws)
+    out["alpha"] = rng.gamma(2.0, 1.0 / alpha_rate, draws)
     return out
 
 

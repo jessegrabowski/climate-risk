@@ -35,6 +35,7 @@ COUNT_FIT = "data/idata/fiscal/frequency_linear_all.nc"
 SCALARS = {
     "size": ["country_effect_loc", "country_effect_scale", "year_effect_sd", "sigma", "spread_slope", "skew"],
     "count": ["country_effect_loc", "country_effect_scale", "year_effect_sd", "psi", "alpha"],
+    "chance": ["country_effect_loc", "country_effect_scale", "year_effect_sd"],
 }
 N_SETS = 20
 
@@ -123,7 +124,7 @@ def fit_counts(panel: pl.DataFrame):
 def summarise(kind: str, idata, truth: dict, label: dict) -> pl.DataFrame:
     """One row per main parameter: truth, posterior mean and sd, 89% interval, coverage, bias."""
     post = idata["posterior"]
-    features = d.DAMAGE if kind == "size" else d.LINEAR
+    features = d.DAMAGE if kind in ("size", "chance") else d.LINEAR
     rows = []
     for name in SCALARS[kind]:
         values = post[name].to_numpy().ravel()

@@ -97,11 +97,19 @@ def skew_normal_random(mu, sigma, alpha, rng=None, size=None):
     return mu + sigma * (delta * np.abs(first) + np.sqrt(1 - delta**2) * second)
 
 
-def size_model(panel: pl.DataFrame, *, by_size: bool, skewed: bool, country_spread: bool = False) -> pm.Model:
+def size_model(
+    panel: pl.DataFrame,
+    *,
+    by_size: bool,
+    skewed: bool,
+    country_spread: bool = False,
+    loc_prior: tuple[float, float] = (0.0, 1.0),
+) -> pm.Model:
     """
     ln(loss) of the priced rows of ``panel``; countries, years and scaling come from all of its rows.
 
-    ``country_spread`` adds a hierarchical country term to ln(spread).
+    ``country_spread`` adds a hierarchical country term to ln(spread). ``loc_prior`` is the (mean, sd) of the normal prior
+    of the country effects' location; spec v2 uses (12, 3).
     """
     _, scaled = standardize(panel.to_pandas(), DAMAGE)
     iso_idx, isos = pd.factorize(scaled["ISO"], sort=True)
@@ -113,7 +121,9 @@ def size_model(panel: pl.DataFrame, *, by_size: bool, skewed: bool, country_spre
     coords = {"feature": DAMAGE, "obs_id": np.arange(priced.sum()), "ISO": isos, "year": years}
     with pm.Model(coords=coords) as model:
         data = pm.Data("X", X, dims=["obs_id", "feature"])
-        country_effect, _, _, _ = add_hierarchical_effect(name="country", group_dim="ISO", use_zerosum_offset=True)
+        country_effect, _, _, _ = add_hierarchical_effect(
+            name="country", loc_mu=loc_prior[0], loc_sigma=loc_prior[1], group_dim="ISO", use_zerosum_offset=True
+        )
         beta = pm.Normal("beta", mu=0.0, sigma=1.0, dims="feature")
         sd = pm.HalfNormal("year_effect_sd", sigma=0.3)
         step = pm.Normal("year_effect_step", mu=0.0, sigma=1.0, shape=len(years) - 1)

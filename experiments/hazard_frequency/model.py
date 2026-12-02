@@ -51,6 +51,7 @@ def build_hazard_model(
     target: str = TARGET,
     year_effect_sd_prior: float = 0.3,
     regional_sd_prior: float = 0.5,
+    alpha_rate: float = 1.0,
 ) -> pm.Model:
     """
     Year-effect frequency model with covariates ``features`` and an optional region-varying slope.
@@ -74,6 +75,8 @@ def build_hazard_model(
         Scale of the half-normal prior on the random-walk step size. Default 0.3.
     regional_sd_prior : float, optional
         Scale of the half-normal prior on the spread of regional slopes. Default 0.5.
+    alpha_rate : float, optional
+        Rate of the Gamma(2, rate) prior on the negative binomial dispersion. Default 1.0 (spec v1); spec v2 uses 0.1.
 
     Returns
     -------
@@ -131,7 +134,7 @@ def build_hazard_model(
 
         mu = pt.clip(pt.softplus(linear), MIN_MU, MAX_MU)
         psi = pm.Beta("psi", alpha=1.0, beta=1.0)
-        alpha = pm.Gamma("alpha", alpha=2.0, beta=1.0)
+        alpha = pm.Gamma("alpha", alpha=2.0, beta=alpha_rate)
 
         pm.ZeroInflatedNegativeBinomial(target, psi=psi, mu=mu, alpha=alpha, observed=y, dims="obs_id")
 

@@ -75,13 +75,13 @@ def tables(out: Path, name: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="pixi run run-country", description=__doc__.split("\n")[1])
     parser.add_argument("country", help="ISO3 code of a country in the panel, or 'sea'")
-    parser.add_argument("--year", type=int, help="target year of a loss curve (2024-2100); needs --ssp")
+    parser.add_argument("--year", type=int, help="target year of a loss curve (2023-2100; 2023 is today); needs --ssp")
     parser.add_argument("--ssp", type=int, choices=(1, 2, 3, 5), help="pathway of a loss curve; needs --year")
     arguments = parser.parse_args()
     if (arguments.year is None) != (arguments.ssp is None):
         parser.error("--year and --ssp go together")
-    if arguments.year is not None and not 2024 <= arguments.year <= 2100:
-        parser.error("--year must lie in 2024-2100")
+    if arguments.year is not None and not 2023 <= arguments.year <= 2100:
+        parser.error("--year must lie in 2023-2100")
     name = "sea" if arguments.country.lower() == "sea" else arguments.country.upper()
     started = datetime.now(UTC)
     commit, changed = git("rev-parse", "HEAD"), git("status", "--porcelain", "--untracked-files=no")
@@ -148,7 +148,12 @@ def main() -> None:
             shown_table = pl.read_csv(out / f"{table}.csv")
             if table == "curve":
                 shown_table = shown_table.select(
-                    "case", "quantity", "median_usd2025", "lb_usd2025", "ub_usd2025", "median_pct_gdp", "calibration"
+                    "case",
+                    "quantity",
+                    "headline_usd2025",
+                    "headline_pct_gdp",
+                    "perdraw_lb_usd2025",
+                    "perdraw_ub_usd2025",
                 )
             print(table, shown_table, sep="\n")
     print(f"written to {out}")

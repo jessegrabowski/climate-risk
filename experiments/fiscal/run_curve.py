@@ -25,21 +25,26 @@ def plot(rows: pl.DataFrame, area: str, label: str, calibrated: bool, notes: str
     levels = rows.filter(pl.col("quantity") != "expected").with_columns(
         period=pl.col("quantity").str.strip_prefix("once_in_").cast(pl.Int32)
     )
-    largest = max(float(levels["ub_usd2025"].max()), 1.0)
+    largest = max(float(levels["perdraw_ub_usd2025"].max()), 1.0)
     unit, scale = ("billion", 1e9) if largest >= 2e9 else ("million", 1e6)
     figure, axis = plt.subplots(figsize=(8, 5), dpi=160, facecolor=SURFACE)
     axis.set_facecolor(SURFACE)
     for case, colour, style, name in (
-        (label, TARGET, "-", f"{label}: median and 89% band"),
-        ("today (2023)", TODAY, "--", "today (2023): median and 89% band"),
+        (label, TARGET, "-", f"{label}: headline (pooled) and per-draw 89% band"),
+        ("today (2023)", TODAY, "--", "today (2023): headline (pooled) and per-draw 89% band"),
     ):
         mine = levels.filter(pl.col("case") == case).sort("period")
         x = mine["period"].to_numpy()
         axis.fill_between(
-            x, mine["lb_usd2025"] / scale, mine["ub_usd2025"] / scale, color=colour, alpha=0.16, linewidth=0
+            x,
+            mine["perdraw_lb_usd2025"] / scale,
+            mine["perdraw_ub_usd2025"] / scale,
+            color=colour,
+            alpha=0.16,
+            linewidth=0,
         )
         axis.plot(
-            x, mine["median_usd2025"] / scale, style, color=colour, linewidth=2, marker="o", markersize=4, label=name
+            x, mine["headline_usd2025"] / scale, style, color=colour, linewidth=2, marker="o", markersize=4, label=name
         )
     if area == "LAO":
         for (year, values), marker in zip(PAPER.items(), ("s", "^"), strict=True):

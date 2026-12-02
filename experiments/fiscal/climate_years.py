@@ -42,6 +42,7 @@ COUNTRY_TABLE = CACHE / "processed" / "covariates" / "global_country_year.parque
 EMULATOR = Path("results/2026-11-27b-emulator")
 BASE = (1995, 2014)
 FIRST_TARGET, LAST_CENTRE, END = 2024, 2090, 2100
+NOW = 2023  # the year of the observed weather; the delta method measures every change from the window centred on it
 SCENARIOS = {1: "ssp1_2_6", 2: "ssp2_4_5", 3: "ssp3_7_0", 5: "ssp5_8_5"}
 # The rainfall index files spell the scenarios without underscores.
 SHORT = {"ssp126": "ssp1_2_6", "ssp245": "ssp2_4_5", "ssp370": "ssp3_7_0", "ssp585": "ssp5_8_5"}
@@ -206,8 +207,30 @@ def changes(table: pl.DataFrame, experiment: str, first: int, last: int, columns
     return ahead.join(then, on=["ISO", "model"])
 
 
-def case_for(year: int, ssp: int) -> dict:
-    """The case of ``project.py``'s kind for a target year and SSP: storm warming, rain and drought changes by model."""
+def window_means(table: pl.DataFrame, experiment: str, first: int, last: int, columns: list[str]) -> pl.DataFrame:
+    """
+    Per country and model: mean of each column over one window, from the model's own historical run (to 2014) joined to
+    its scenario run (from 2015) where the window crosses 2014; windows with 15 years or more.
+    """
+    part = table.filter(
+        pl.col("year").is_between(first, last),
+        ((pl.col("experiment") == "historical") & (pl.col("year") <= BASE[1])) | (pl.col("experiment") == experiment),
+    )
+    grouped = part.group_by("ISO", "model").agg(pl.len().alias("years"), *[pl.col(c).mean() for c in columns])
+    return grouped.filter(pl.col("years") >= 15).drop("years")
+
+
+def case_for(year: int, ssp: int, method: str = "delta") -> dict:
+    """
+    The case of ``project.py``'s kind for a target year and SSP: storm warming, rain and drought changes by model.
+
+    ``delta`` (default): the observed 1981-2023 weather is conditions of 2023 and is moved by the CMIP6 change from the
+    20-year window centred on 2023 to the one centred on ``year`` (the same model and pathway), so 2023 is the observed
+    weather. ``window``: the observed weather moved by the change from 1995-2014 to the window (the 1 Dec method; it
+    makes today's observed years and a future window differ by more than climate change).
+    """
+    if method == "delta":
+        return delta_case(year, ssp)
     experiment = SCENARIOS[ssp]
     first, last, held = window_of(year)
     base = pl.read_csv(EMULATOR / "baselines.csv")
@@ -249,6 +272,68 @@ def case_for(year: int, ssp: int) -> dict:
         "warming": level,
         "warming_models": warming.height,
         "storm_warming": level - storm_base,
+        "rain": rain,
+        "spi": spi,
+    }
+
+
+def delta_case(year: int, ssp: int) -> dict:
+    """``case_for`` by the delta method; for ``year`` = 2023 every change is zero."""
+    experiment = SCENARIOS[ssp]
+    first, last, held = window_of(max(year, FIRST_TARGET))
+    if year == NOW:
+        first, last, held = NOW - 9, NOW + 10, False
+    ref_first, ref_last = NOW - 9, NOW + 10
+    warming_table = pl.read_parquet(WARMING_YEARLY).filter(pl.col("experiment") == experiment)
+    ahead = (
+        warming_table.filter(pl.col("year").is_between(first, last)).group_by("model").agg(a=pl.col("anomaly").mean())
+    )
+    now = (
+        warming_table.filter(pl.col("year").is_between(ref_first, ref_last))
+        .group_by("model")
+        .agg(n=pl.col("anomaly").mean())
+    )
+    change = ahead.join(now, on="model").with_columns(delta=pl.col("a") - pl.col("n"))
+    base = pl.read_csv(EMULATOR / "baselines.csv")
+    level = float(ahead["a"].median()) + base["warming_1995_2014"][0]
+    era5 = (
+        pl.read_parquet(COUNTRY_TABLE)
+        .filter(pl.col("year").is_between(*ERA5_BASELINE))
+        .group_by("ISO")
+        .agg(era5_mean=pl.col("rx5day_popmean").mean(), era5_sd=pl.col("rx5day_popmean").std())
+    )
+
+    def moved(path: Path, columns: list[str]) -> pl.DataFrame:
+        table = pl.read_parquet(path)
+        then = window_means(table, experiment, ref_first, ref_last, columns).rename({c: f"{c}_now" for c in columns})
+        return window_means(table, experiment, first, last, columns).join(then, on=["ISO", "model"])
+
+    rain = (
+        moved(RAIN_YEARLY, ["rx5day"])
+        .join(era5, on="ISO")
+        .with_columns(rel_change_mean=pl.col("rx5day") / pl.col("rx5day_now") - 1)
+        .with_columns(dz=pl.col("era5_mean") * pl.col("rel_change_mean") / pl.col("era5_sd"))
+        .select("ISO", "model", "dz", "rel_change_mean")
+    )
+    spi = None
+    if SPI_YEARLY.exists():
+        spi = moved(SPI_YEARLY, ["spi3_min", "spi12_min"]).select(
+            "ISO",
+            "model",
+            d3=pl.col("spi3_min") - pl.col("spi3_min_now"),
+            d12=pl.col("spi12_min") - pl.col("spi12_min_now"),
+        )
+    return {
+        "case": f"SSP{ssp} {year}",
+        "year": year,
+        "ssp": ssp,
+        "window": f"{first}-{last}",
+        "window_held_at_2081_2100": held,
+        "warming": level,
+        "warming_models": change.height,
+        "storm_warming": float(change["delta"].median()),
+        "baseline_window": f"{ref_first}-{ref_last}",
+        "method": "delta",
         "rain": rain,
         "spi": spi,
     }

@@ -5,7 +5,10 @@ For each posterior draw: the chance and size of a priced loss in every observed 
 weather moved to the target year's climate (one CMIP6 model per draw) and population and GDP per capita moved along the
 SSP path from 2023. The yearly loss distribution of that draw is the average over the weather years, so its levels are
 solved exactly (no simulation). For a region (several countries) the yearly totals are simulated with a shared weather
-year. Reported per level: the median and 89% range across draws, and the level of the pooled predictive distribution.
+year. Reported per level: the headline, the level of the pooled predictive distribution (all draws and climate models), and for
+the band only the median and 89% range of the per-draw curves. The weather is the observed 1981-2023 weather moved by the
+CMIP6 change from the 20-year window centred on 2023 to the one centred on the target year (delta method), so 2023 is the
+observed weather.
 
 "once in N years" is the loss exceeded with chance 1/N in a year; 0 where a priced loss is rarer than that.
 Money: constant 2025 US$, the price base of EM-DAT's adjusted losses (its CPI column is 100 in 2025). GDP of the year:
@@ -41,6 +44,7 @@ PERIODS = (2, 5, 10, 20, 50, 100, 200)
 US_PRICES_2025_OVER_2015 = 100.0 / 73.6208  # EM-DAT file of 2026-08-28, mean CPI of the 2015 rows
 REGION_YEARS = 10_000  # simulated years per draw for a region
 FIRST_RECENT = 1990
+SPEC_V2 = Path("data/idata/spec-v2")  # task 2 Dec c: size model with location prior N(12, 3); chance fit unchanged
 # (size fit, chance fit, first row year) of each damage candidate; "train" fits end in 2010.
 CANDIDATES = {
     "i": {
@@ -68,8 +72,12 @@ def chosen() -> tuple[str, bool]:
 class Damage:
     """Chance and size of a priced loss from one candidate's fits, for draws x rows of covariates."""
 
-    def __init__(self, candidate: str, scaling_rows: pl.DataFrame, sample: str = "all") -> None:
+    def __init__(self, candidate: str, scaling_rows: pl.DataFrame, sample: str = "all", spec: str = "v1") -> None:
         size_path, chance_path, first = CANDIDATES[candidate][sample]
+        if spec == "v2":
+            if candidate != "i" or sample != "all":
+                raise SystemExit("spec v2 exists for damage candidate i fitted on all rows only")
+            size_path = SPEC_V2 / "size_skewed_by_size_all.nc"
         rows = scaling_rows.filter(pl.col("year") >= first)
         year = scenarios.NOW if sample == "all" else int(rows["year"].max())
         self.per_country = candidate == "iii"
@@ -158,15 +166,16 @@ def region_levels(members: list[tuple[np.ndarray, dict[str, np.ndarray]]]) -> di
 class Curves:
     """Everything loaded once; ``curve`` then gives the rows of one area, year and SSP."""
 
-    def __init__(self, countries: list[str]) -> None:
+    def __init__(self, countries: list[str], spec: str = "v2") -> None:
         self.candidate, self.calibrated = chosen()
+        self.spec = spec
         self.panel = scenarios.build_panel()
         known = set(self.panel["ISO"].unique())
         unknown = sorted(set(countries) - known)
         if unknown:
             raise SystemExit(f"{', '.join(unknown)} not in the panel.")
         self.pool = sorted(set(scenarios.CASE_COUNTRIES) | set(scenarios.SEA) & known | set(countries))
-        self.damage = Damage(self.candidate, self.panel)
+        self.damage = Damage(self.candidate, self.panel, spec=spec)
         self.storms = scenarios.emulator.Storms()
         self.paths = ssp_paths.read_table()
 
@@ -195,8 +204,8 @@ class Curves:
         return case, picked, ratios
 
     def curve(self, area: str, members: list[str], year: int | None, ssp: int | None) -> tuple[list[dict], dict]:
-        """Rows for one area; ``year`` None is today (2023 conditions, observed weather)."""
-        today = year is None
+        """Rows for one area; ``year`` None or 2023 is today (2023 conditions, observed weather)."""
+        today = year is None or year == scenarios.NOW
         setting = {} if today else dict(zip(("case", "picked", "ratios"), self.climate(year, ssp), strict=True))
         parts, gdp = [], 0.0
         for iso in members:
@@ -217,26 +226,30 @@ class Curves:
         for quantity, values in levels.items():
             usd = values["draws"] * 1000
             low, middle, high = np.quantile(usd, [0.055, 0.5, 0.945])
-            predictive = values["predictive"] * 1000
+            headline = values["predictive"] * 1000
             rows.append(
                 {
                     "area": area,
                     "case": "today (2023)" if today else info["case"],
                     "year": scenarios.NOW if today else year,
-                    "ssp": None if today else ssp,
+                    "ssp": ssp if year == scenarios.NOW else None if today else ssp,
                     "quantity": quantity,
-                    "median_usd2025": float(middle),
-                    "lb_usd2025": float(low),
-                    "ub_usd2025": float(high),
-                    "predictive_usd2025": predictive,
+                    # Headline: the pooled predictive (all posterior draws and climate models pooled).
+                    "headline_usd2025": headline,
+                    "headline_pct_gdp": headline / gdp * 100,
+                    # Band only: the per-draw curves (one per posterior draw), median and 89% range across draws.
+                    "perdraw_lb_usd2025": float(low),
+                    "perdraw_median_usd2025": float(middle),
+                    "perdraw_ub_usd2025": float(high),
+                    "perdraw_lb_pct_gdp": float(low / gdp * 100),
+                    "perdraw_median_pct_gdp": float(middle / gdp * 100),
+                    "perdraw_ub_pct_gdp": float(high / gdp * 100),
                     "gdp_usd2025": gdp,
-                    "median_pct_gdp": float(middle / gdp * 100),
-                    "lb_pct_gdp": float(low / gdp * 100),
-                    "ub_pct_gdp": float(high / gdp * 100),
-                    "predictive_pct_gdp": predictive / gdp * 100,
                     "calibration": "passed the step 3 rules" if self.calibrated else "not calibrated",
                     "damage_candidate": self.candidate,
                     "recording": "held at 2023",
+                    "baseline": "delta" if not today else "observed",
+                    "spec": self.spec,
                 }
             )
         return rows, info
