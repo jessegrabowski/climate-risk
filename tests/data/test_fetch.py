@@ -127,7 +127,7 @@ LONG_PAYLOAD = b"".join(f"{year},{year % 97}\n".encode() for year in range(1900,
 
 
 def serve_with_ranges(monkeypatch, payload, *, drop_first_after=None, ignore_range=False):
-    """A host that honours Range, and optionally drops the first transfer part-way through."""
+    """A host that honors Range, and optionally drops the first transfer part-way through."""
     calls = []
 
     def fake_get(url, **kwargs):
@@ -160,6 +160,16 @@ def test_a_dropped_transfer_continues_from_the_bytes_already_written(tmp_path, m
     assert path.read_bytes() == LONG_PAYLOAD
     assert "Range" not in calls[0]["headers"]
     assert calls[1]["headers"]["Range"].startswith("bytes=")
+
+
+def test_every_attempt_asks_for_the_file_uncompressed(tmp_path, monkeypatch):
+    """A gzipped body is decoded before it is written, so its declared length undercounts the file, and a range
+    on a resumed attempt would count positions in the compressed stream."""
+    calls = serve_with_ranges(monkeypatch, LONG_PAYLOAD, drop_first_after=len(LONG_PAYLOAD) // 4)
+
+    fetch(make_source(), tmp_path)
+
+    assert [call["headers"]["Accept-Encoding"] for call in calls] == ["identity", "identity"]
 
 
 def test_a_host_ignoring_the_range_restarts_rather_than_doubling(tmp_path, monkeypatch):
