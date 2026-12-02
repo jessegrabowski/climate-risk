@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import pymc as pm
+import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -145,11 +146,18 @@ def run(job: str) -> None:
     kwargs = dict(SAMPLE_KWARGS)
     if variant == "accept99":
         kwargs["target_accept"] = 0.99
-    model = centred_year_model(panel, features) if variant == "centred_year" else spec_v2.counts_model(panel, features)
-    with model:
-        idata = pm.sample(progressbar=False, **kwargs)
+    JOBS.mkdir(parents=True, exist_ok=True)
     spec_v2.RECOVERY.mkdir(parents=True, exist_ok=True)
-    idata.to_netcdf(spec_v2.RECOVERY / f"{job}.nc")
+    saved = spec_v2.RECOVERY / f"{job}.nc"
+    if saved.exists():  # a rerun after a failure after sampling
+        idata = xr.open_datatree(saved).load()
+    else:
+        model = (
+            centred_year_model(panel, features) if variant == "centred_year" else spec_v2.counts_model(panel, features)
+        )
+        with model:
+            idata = pm.sample(progressbar=False, **kwargs)
+        idata.to_netcdf(saved)
     table = summarise(idata, truth, features, {"scenario": scenario, "variant": variant, "set": k})
     diagnostics = common.diagnostics(idata)
     extra = {"year_effect_sd_upper89": float(np.quantile(idata["posterior"]["year_effect_sd"].to_numpy(), 0.945))}

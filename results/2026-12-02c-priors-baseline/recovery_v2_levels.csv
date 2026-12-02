@@ -1,0 +1,23 @@
+area,quantity,sets,coverage,median_refit_over_true,sets_with_true_above_0,passes,direction
+LAO,expected,20,0.9500,1.0926,20,true,within 0.8-1.25
+LAO,once_in_10,20,0.9500,1.2599,19,false,refit too high
+LAO,once_in_100,20,0.9000,1.0481,20,true,within 0.8-1.25
+CRI,expected,20,0.8500,0.7167,20,false,refit too low
+CRI,once_in_10,20,0.8500,0.6177,19,false,refit too low
+CRI,once_in_100,20,0.8000,0.7176,20,false,refit too low
+NPL,expected,20,0.9000,0.7743,20,false,refit too low
+NPL,once_in_10,20,0.8000,0.5100,20,false,refit too low
+NPL,once_in_100,20,0.9000,0.8262,20,true,within 0.8-1.25
+BFA,expected,20,0.9000,1.0726,20,true,within 0.8-1.25
+BFA,once_in_10,20,0.9500,0.7714,3,false,refit too low
+BFA,once_in_100,20,0.9000,1.0347,20,true,within 0.8-1.25
+MAR,expected,20,0.9500,1.3027,20,false,refit too high
+MAR,once_in_10,20,1.0000,1.2580,6,false,refit too high
+MAR,once_in_100,20,0.9500,1.2733,20,false,refit too high
+IND,expected,20,0.8500,0.8806,20,true,within 0.8-1.25
+IND,once_in_10,20,0.8500,0.8882,20,true,within 0.8-1.25
+IND,once_in_100,20,0.9000,0.9473,20,true,within 0.8-1.25
+sea,expected,20,0.9000,0.9275,20,true,within 0.8-1.25
+sea,once_in_10,20,0.9000,0.9397,20,true,within 0.8-1.25
+sea,once_in_100,20,0.9500,0.9345,20,true,within 0.8-1.25
+global,total_1981_2023,20,0.8000,1.0211,20,true,within 0.8-1.25

@@ -1,0 +1,4 @@
+variant,divergences,max_r_hat,year_effect_sd_upper89,datasets
+accept99,1,1.0066,0.1035,5
+base,318,1.0209,0.1320,5
+centred_year,0,1.1589,0.0803,5
