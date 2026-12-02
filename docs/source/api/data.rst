@@ -22,6 +22,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~ocean_heat.load_ocean_heat_data
     ~hadcrut.load_hadcrut_data
     ~usgs.load_comcat_earthquakes
+    ~roni.load_roni_data
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
@@ -79,6 +80,7 @@ returns the frame the loader caches.
     ~ocean_heat.transform_ocean_heat
     ~hadcrut.transform_hadcrut
     ~usgs.transform_comcat
+    ~roni.transform_roni
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
@@ -111,6 +113,7 @@ shared with the panel builders, so a monthly panel and a monthly CO2 series land
 
     ~frequency.mean_by_period
     ~hadcrut.annual_anomalies
+    ~roni.annual_roni
     ~gpcc.annual_precipitation
 
 Constant dollars
