@@ -26,6 +26,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~roni.load_roni_data
     ~ibtracs.load_ibtracs
     ~chirps.load_chirps_pentads
+    ~adt_hursat.load_adt_hursat
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
@@ -87,6 +88,8 @@ returns the frame the loader caches.
     ~roni.transform_roni
     ~ibtracs.transform_ibtracs
     ~chirps.transform_chirps_pentads
+    ~adt_hursat.transform_storm_list
+    ~adt_hursat.transform_adt_hursat_storm
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
@@ -260,6 +263,7 @@ Administrative units and event footprints
     ~ghsl.population_raster
     ~ibtracs.ibtracs_tracks
     ~chirps.pentad_source
+    ~adt_hursat.storm_source
     ~copernicus.retrieve
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of

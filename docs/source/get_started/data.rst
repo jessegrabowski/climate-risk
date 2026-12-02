@@ -133,6 +133,10 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
        per year from 1981.
      - Public domain, citation requested
      - :func:`~climate_risk.data.chirps.load_chirps_pentads`
+   * - ADT-HURSAT
+     - Satellite estimates of tropical cyclone intensity, one file per storm, 1978 to 2024.
+     - NOAA/NCEI public data
+     - :func:`~climate_risk.data.adt_hursat.load_adt_hursat`
 
 GPCC and GHS-POP are the large ones. GPCC is fetched an archive per decade and a further archive per
 month after 2020, and GHS-POP is roughly a gigabyte per epoch. A country panel needs GPCC but not
@@ -140,6 +144,10 @@ GHS-POP, so a cache can stay small as long as the geospatial models are not bein
 
 CHIRPS is about 0.9 GB per year, so about 37 GB for the whole record. The loader reads a year's
 file in place and returns it unread, so a region costs only the cells it covers.
+
+ADT-HURSAT is small, about 225 MB, but it is 4,853 files fetched one request each. NOAA's bucket
+answers each in about a second, so a cold build takes over an hour. The dataset is static, so that
+happens once per cache.
 
 Services queried live
 ---------------------
