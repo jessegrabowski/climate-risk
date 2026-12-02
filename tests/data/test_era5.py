@@ -54,8 +54,8 @@ def test_the_request_covers_every_day_of_one_year_as_daily_sums_over_the_utc_day
     request = era5_precipitation_request(2005)
 
     assert request["year"] == "2005"
-    assert len(request["month"]) == 12
-    assert len(request["day"]) == 31
+    assert isinstance(request["month"], list) and len(request["month"]) == 12
+    assert isinstance(request["day"], list) and len(request["day"]) == 31
     assert (request["daily_statistic"], request["time_zone"]) == ("daily_sum", "utc+00:00")
     assert "area" not in request
 
