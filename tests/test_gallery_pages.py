@@ -16,7 +16,7 @@ from climate_risk.data.geo_disasters import GEO_DISASTERS
 from climate_risk.data.geonames import country_dump
 from climate_risk.data.ghsl import population_source
 from climate_risk.data.gpcc import FULL_DATA
-from climate_risk.data.hadcrut import HADCRUT
+from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
 from climate_risk.data.ipcc import IPCC
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.pwt import PWT
@@ -36,6 +36,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "climate/co2": CO2,
     "climate/ocean_heat": OCEAN_HEAT,
     "climate/hadcrut": HADCRUT,
+    "climate/hadcrut_global": HADCRUT_GLOBAL_MONTHLY,
     "climate/gpcc": FULL_DATA.sources[0],
     "climate/ipcc": IPCC,
     "climate/roni": RONI,
