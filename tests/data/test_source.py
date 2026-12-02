@@ -13,6 +13,7 @@ from climate_risk.data.gadm import GADM
 from climate_risk.data.geonames import COUNTRY_INFO, country_dump
 from climate_risk.data.gpcc import FULL_DATA, MONITORING
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
+from climate_risk.data.ibtracs import IBTRACS
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.rbi import BALANCE_OF_PAYMENTS, CONSUMER_PRICES, FOREIGN_TRADE, QUARTERLY_GDP
 from climate_risk.data.roni import RONI
@@ -208,6 +209,7 @@ SOURCES = (
         "OCEAN_HEAT": OCEAN_HEAT,
         "HADCRUT": HADCRUT,
         "HADCRUT_GLOBAL_MONTHLY": HADCRUT_GLOBAL_MONTHLY,
+        "IBTRACS": IBTRACS,
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
         "WORLD": WORLD,

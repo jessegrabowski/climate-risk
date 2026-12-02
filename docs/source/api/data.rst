@@ -254,6 +254,7 @@ Administrative units and event footprints
     ~geo_disasters.normalize_unit_name
     ~ghsl.population_source
     ~ghsl.population_raster
+    ~ibtracs.ibtracs_tracks
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows
