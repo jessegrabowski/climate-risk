@@ -48,6 +48,13 @@ placed at.
      - CC BY 4.0.
      - ``<cache_dir>/pwt100.xlsx``
      - :func:`~climate_risk.data.pwt.load_pwt_data`
+   * - SSP Basic Elements 3.2
+     - The official scenario paths of each country's population and GDP per head, for the five shared
+       socioeconomic pathways, to 2100.
+     - IIASA SSP database terms of use. Free for research with citation. Redistribution of substantial
+       parts is restricted, so the file and tables cut from it stay out of a repository.
+     - ``<cache_dir>/ssp_basic_drivers_release_3.2_full.xlsx``
+     - :func:`~climate_risk.data.ssp.load_ssp_paths`
    * - RBI Database on Indian Economy
      - India's quarterly GDP by expenditure, quarterly balance of payments, monthly CPI by base year
        and monthly merchandise trade, as four workbooks.
@@ -62,6 +69,8 @@ Where to obtain each:
 - GADM: https://gadm.org/download_world.html, the "Geopackage" download of version 4.1.
 - Geo-Disasters: https://doi.org/10.5281/zenodo.15487667.
 - Penn World Table: https://www.rug.nl/ggdc/productivity/pwt/, version 10.0.
+- SSP Basic Elements: https://data.ece.iiasa.ac.at/ssp/, release 3.2, the full workbook of the basic drivers.
+  The release is pinned by its SHA-256.
 - RBI: https://data.rbi.org.in/, the four workbooks exported to ``xlsx`` and placed in
   ``<cache_dir>/rbi/`` under exactly these names, the space before ``.xlsx`` in the third included:
 
