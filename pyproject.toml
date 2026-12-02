@@ -43,6 +43,7 @@ dependencies = [
     "tqdm>=4.70,<5",
     "anyascii>=0.3.3,<1",
     "requests>=2.34,<3",
+    "cdsapi>=0.7.2",
 ]
 
 [project.optional-dependencies]
@@ -261,7 +262,7 @@ enable_error_code = ["possibly-undefined"]
 
 # No stubs exist.
 [[tool.mypy.overrides]]
-module = ["arviz.*", "pymc.*", "pytensor.*", "ptgp.*", "exactextract.*", "rasterio.*", "sklearn.*", "statsmodels.*", "gEconpy.*"]
+module = ["arviz.*", "cdsapi.*", "climada.*", "openpyxl.*", "pymc.*", "pytensor.*", "ptgp.*", "exactextract.*", "rasterio.*", "sklearn.*", "statsmodels.*", "gEconpy.*"]
 ignore_missing_imports = true
 
 # Tests are unannotated.
