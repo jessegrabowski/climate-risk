@@ -31,6 +31,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~era5.load_era5_precipitation
     ~era5_land.load_era5_land_monthly
     ~cmip6_rx5day.load_cmip6_rx5day
+    ~cmip6_temperature.load_cmip6_temperature
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
@@ -98,6 +99,7 @@ returns the frame the loader caches.
     ~era5.transform_era5_precipitation
     ~era5_land.transform_era5_land_months
     ~cmip6_rx5day.transform_cmip6_rx5day
+    ~cmip6_temperature.transform_cmip6_temperature
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
@@ -277,6 +279,9 @@ Administrative units and event footprints
     ~era5.era5_precipitation_request
     ~era5_land.era5_land_request
     ~cmip6_rx5day.cmip6_rx5day_request
+    ~cmip6_monthly.cmip6_monthly_request
+    ~cmip6_monthly.monthly_pieces
+    ~cmip6_monthly.yearly_mean
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows

@@ -230,6 +230,11 @@ the loader's directory in the cache. A year already there needs no key.
        or a scenario, on the model's own grid. One request per model, experiment, member, period and version.
      - CMIP6 indicators dataset licence (CICERO)
      - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
+   * - CMIP6 monthly air temperature
+     - Monthly mean near-surface air temperature from one CMIP6 climate model, for the historical run or a scenario,
+       on the model's own grid. One request per model, experiment and run of years.
+     - CMIP6 - Data Access - Terms of Use
+     - :func:`~climate_risk.data.cmip6_temperature.load_cmip6_temperature`
 
 A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
 December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the
@@ -256,7 +261,9 @@ Setting up access takes four steps, once per machine and once per dataset for th
    for ERA5-Land monthly means
    https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means?tab=download,
    and for the CMIP6 extreme precipitation index
-   https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download.
+   https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download,
+   and for the CMIP6 monthly data
+   https://cds.climate.copernicus.eu/datasets/projections-cmip6?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
