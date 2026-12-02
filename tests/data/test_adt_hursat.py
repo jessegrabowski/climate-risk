@@ -40,6 +40,16 @@ def test_the_storm_list_yields_the_padded_identifiers_in_order():
     assert transform_storm_list(STORM_LIST) == ["2005236N23285", "2013306N07162"]
 
 
+def test_a_storm_listed_under_two_basins_is_read_once():
+    """Nadine crossed Central America into the eastern Pacific as Kristy, and the list names both."""
+    crossing = (
+        "2024291N14279  ,2024293N17275  ,bal152024 ,NADINE[hurdat_atl] = bal152024[atcf]\n"
+        "2024291N14279  ,2024296N13260  ,bep122024 ,KRISTY[hurdat_epa] = bep122024[atcf]\n"
+    )
+
+    assert transform_storm_list(STORM_LIST + crossing) == ["2005236N23285", "2013306N07162", "2024291N14279"]
+
+
 def test_each_fix_is_stamped_and_keeps_the_published_measures():
     fixes = transform_adt_hursat_storm(
         history_file(["2005-08-23T17:45", "2005-08-24T02:45"], [30, 35]), "2005236N23285"
@@ -55,6 +65,13 @@ def test_a_clock_written_without_its_leading_zero_still_parses():
     raw = history_file(["2005-08-24T02:45"], [35]).assign(Time=("numRecs", np.array(["24500"])))
 
     assert transform_adt_hursat_storm(raw, "2005236N23285")["time"].to_list() == [datetime(2005, 8, 24, 2, 45)]
+
+
+def test_a_clock_past_midnight_rolls_over_into_the_next_day():
+    """Storm 1994306N23313 stamps a fix ``1994NOV07 255000``, between fixes at 00:30 and 06:30 on 8 November."""
+    raw = history_file(["1994-11-07T00:00"], [82]).assign(Time=("numRecs", np.array(["255000"])))
+
+    assert transform_adt_hursat_storm(raw, "1994306N23313")["time"].to_list() == [datetime(1994, 11, 8, 1, 50)]
 
 
 def test_a_fix_without_an_estimate_keeps_its_row_with_null_measures():

@@ -66,11 +66,12 @@ def transform_storm_list(text: str) -> list[str]:
     Returns
     -------
     sids : list of str
-        The identifiers in the order listed.
+        Each identifier once, in the order first listed. A storm that crossed between basins is listed once per
+        basin under the same identifier.
     """
     rows = text.removeprefix("\ufeff").splitlines()[1:]
 
-    return [sid for row in rows if (sid := row.split(",")[0].strip())]
+    return list(dict.fromkeys(sid for row in rows if (sid := row.split(",")[0].strip())))
 
 
 def transform_adt_hursat_storm(raw: xr.Dataset, sid: str) -> pl.DataFrame:
@@ -87,10 +88,12 @@ def transform_adt_hursat_storm(raw: xr.Dataset, sid: str) -> pl.DataFrame:
     Returns
     -------
     fixes : DataFrame
-        ``sid``, ``time`` in UTC, and the published ``Lat``, ``Lon``, ``WindSpeed`` in knots and ``MSLP`` in hPa. An
-        estimate the file does not hold, such as one over land, is null.
+        ``sid``, ``time`` in UTC, and the published ``Lat``, ``Lon``, ``WindSpeed`` in knots and ``MSLP`` in hPa. A
+        clock past midnight rolls into the next day. An estimate the file does not hold, such as one over land, is null.
     """
     dates, clocks = (np.char.strip(raw[name].to_numpy().astype(str)) for name in ("Date", "Time"))
+    hhmmss = clocks.astype(int)
+    since_midnight = (hhmmss // 10000 * 3600 + hhmmss // 100 % 100 * 60 + hhmmss % 100).astype("timedelta64[s]")
     measures = {
         name: pl.Series(name, raw[name].to_numpy(), nan_to_null=True) for name in ("Lat", "Lon", "WindSpeed", "MSLP")
     }
@@ -98,7 +101,8 @@ def transform_adt_hursat_storm(raw: xr.Dataset, sid: str) -> pl.DataFrame:
     return pl.DataFrame(
         {
             "sid": sid,
-            "time": pl.Series(np.char.add(dates, np.char.zfill(clocks, 6))).str.to_datetime("%Y%b%d%H%M%S"),
+            "time": pl.Series(dates).str.to_date("%Y%b%d").cast(pl.Datetime("us"))
+            + pl.Series(since_midnight.astype("timedelta64[us]")),
             **measures,
         }
     )
