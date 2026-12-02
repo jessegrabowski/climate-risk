@@ -1,0 +1,6 @@
+setting,draws_with_loss_above_gdp,statistics_outside_central_99
+prior,0.198,"median_loss, min_yearly_total_busd"
+posterior,1.0,none
+proposal_location,0.968,none
+proposal_location_tight,0.929,none
+proposal_location_tight_spread,0.923,none
