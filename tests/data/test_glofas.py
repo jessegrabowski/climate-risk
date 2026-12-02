@@ -13,17 +13,17 @@ from climate_risk.data.glofas import (
 )
 
 
-def year_file(path=None, name="avg_dis", time="valid_time"):
-    """A year's file as published: m3 per second along ``valid_time`` with a cell of sea, and longitudes from 0 to 360."""
+def year_file(path=None, name="avg_dis"):
+    """A year's file as published: m3 per second, each day stamped at its end, a cell of sea, longitudes 0 to 360."""
     days = 6
     flow = np.zeros((days, 2, 3), dtype="float32")
     flow[:, 0, 0] = [1.0, 5.0, 2.0, 9.0, 3.0, 4.0]
     flow[:, 0, 2] = 7.0
     flow[:, 1, 1] = np.nan
     raw = xr.Dataset(
-        {name: ((time, "latitude", "longitude"), flow)},
+        {name: (("valid_time", "latitude", "longitude"), flow)},
         coords={
-            time: pd.date_range("2005-01-01", periods=days),
+            "valid_time": pd.date_range("2005-01-02", periods=days),
             "latitude": [31.0, 30.95],
             "longitude": [0.0, 180.0, 270.0],
             "number": 0,
@@ -82,10 +82,17 @@ def test_the_discharge_is_in_m3_per_second_on_longitudes_from_minus_180_to_180()
     assert discharge.dtype == "float32"
 
 
-def test_a_file_that_names_its_variable_dis24_and_its_time_time_is_read_as_well():
-    raw = year_file(name="dis24", time="time")
+def test_each_value_is_dated_by_the_day_it_averages_not_the_end_of_it():
+    discharge = transform_glofas_discharge(year_file())
 
-    assert transform_glofas_discharge(raw).dims == ("time", "latitude", "longitude")
+    assert discharge["time"].to_numpy()[[0, -1]].astype("datetime64[D]").astype(str).tolist() == [
+        "2005-01-01",
+        "2005-01-06",
+    ]
+
+
+def test_a_file_that_names_its_variable_dis24_is_read_as_well():
+    assert transform_glofas_discharge(year_file(name="dis24")).name == "discharge"
 
 
 def test_a_file_without_a_discharge_is_refused():

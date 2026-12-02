@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import xarray as xr
 
 from climate_risk.data.copernicus import FLOOD_DATA_STORE, retrieve
@@ -67,22 +68,22 @@ def transform_glofas_discharge(raw: xr.Dataset) -> xr.DataArray:
     Parameters
     ----------
     raw : Dataset
-        The year's file, holding ``avg_dis`` (or ``dis24``) along ``valid_time`` (or ``time``), ``latitude`` and
-        ``longitude``.
+        The year's file, holding ``avg_dis`` (or ``dis24``) along ``valid_time``, ``latitude`` and ``longitude``.
+        ``valid_time`` is the end of the 24 hours a value averages, so a year's file runs from 2 January to 1 January
+        of the next.
 
     Returns
     -------
     discharge : DataArray
-        The mean discharge of each day in m3 per second along ``time``, ``latitude`` and ``longitude``, with longitude
-        from -180 to 180. A cell with no river in it, such as the sea, is NaN.
+        The mean discharge of each day in m3 per second along ``time``, ``latitude`` and ``longitude``, with ``time``
+        the day averaged and longitude from -180 to 180. The sea is NaN.
     """
     name = next((name for name in ("avg_dis", "dis24") if name in raw.data_vars), None)
     if name is None:
         raise ValueError(f"The file holds {list(raw.data_vars)}, not a discharge")
 
-    discharge = raw[name]
-    if "valid_time" in discharge.dims:
-        discharge = discharge.rename({"valid_time": "time"})
+    discharge = raw[name].rename({"valid_time": "time"})
+    discharge = discharge.assign_coords(time=discharge["time"] - np.timedelta64(1, "D"))
     longitude = discharge["longitude"].to_numpy()
     if longitude.max() > 180:
         discharge = discharge.assign_coords(longitude=((longitude + 180) % 360) - 180)
