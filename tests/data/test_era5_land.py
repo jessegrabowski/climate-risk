@@ -61,8 +61,8 @@ def test_the_request_asks_for_the_four_variables_for_every_month_of_one_year():
     request = era5_land_request(2005)
 
     assert request["year"] == ["2005"]
-    assert len(request["month"]) == 12
-    assert len(request["variable"]) == 4
+    assert isinstance(request["month"], list) and len(request["month"]) == 12
+    assert isinstance(request["variable"], list) and len(request["variable"]) == 4
     assert "area" not in request
 
 
