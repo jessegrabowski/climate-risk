@@ -1,0 +1,78 @@
+import pytest
+
+from climate_risk.data import copernicus
+
+
+@pytest.fixture
+def data_store(monkeypatch):
+    """Answer every Data Store request with the request's year, recording the requests made."""
+    requests = []
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def retrieve(self, dataset, request, target):
+            requests.append((dataset, request))
+            if request.get("fail"):
+                raise RuntimeError("the request was rejected")
+            with open(target, "w") as handle:
+                handle.write(request["year"])
+
+    monkeypatch.setenv("CDSAPI_KEY", "a key")
+    monkeypatch.setattr(copernicus.cdsapi, "Client", FakeClient)
+    return requests
+
+
+def test_the_answer_lands_at_the_target(tmp_path, data_store):
+    target = copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "gtsm" / "2005.zip")
+
+    assert target.read_text() == "2005"
+    assert data_store == [("gtsm", {"year": "2005"})]
+
+
+def test_a_present_target_is_not_requested_again(tmp_path, data_store):
+    copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip")
+    copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip")
+
+    assert len(data_store) == 1
+
+
+def test_force_requests_again(tmp_path, data_store):
+    target = tmp_path / "2005.zip"
+    target.write_text("stale")
+
+    copernicus.retrieve("gtsm", {"year": "2005"}, target, force=True)
+
+    assert target.read_text() == "2005"
+
+
+def test_a_failed_request_leaves_no_target(tmp_path, data_store):
+    """A target that exists is a cache hit, so a failed request must never leave one behind."""
+    target = tmp_path / "2005.zip"
+
+    with pytest.raises(RuntimeError, match="rejected"):
+        copernicus.retrieve("gtsm", {"year": "2005", "fail": True}, target)
+
+    assert not target.exists()
+
+
+def test_a_missing_key_raises_with_the_setup_steps_before_any_request(tmp_path, data_store, monkeypatch):
+    monkeypatch.delenv("CDSAPI_KEY")
+    monkeypatch.setenv("CDSAPI_RC", str(tmp_path / ".cdsapirc"))
+
+    with pytest.raises(FileNotFoundError, match="datasets/gtsm\\?tab=download") as raised:
+        copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip")
+
+    assert str(tmp_path / ".cdsapirc") in str(raised.value)
+    assert data_store == []
+    assert not (tmp_path / "2005.zip").exists()
+
+
+def test_a_cached_answer_needs_no_key(tmp_path, data_store, monkeypatch):
+    monkeypatch.delenv("CDSAPI_KEY")
+    monkeypatch.setenv("CDSAPI_RC", str(tmp_path / ".cdsapirc"))
+    target = tmp_path / "2005.zip"
+    target.write_text("2005")
+
+    assert copernicus.retrieve("gtsm", {"year": "2005"}, target) == target

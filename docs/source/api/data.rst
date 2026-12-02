@@ -260,6 +260,7 @@ Administrative units and event footprints
     ~ghsl.population_raster
     ~ibtracs.ibtracs_tracks
     ~chirps.pentad_source
+    ~copernicus.retrieve
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows
