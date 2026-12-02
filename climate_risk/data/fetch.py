@@ -77,7 +77,9 @@ def fetch(source: DataSource, cache_dir: Path, *, force: bool = False) -> Path:
 def _download(source: DataSource, partial: Path) -> None:
     """Write ``source`` into ``partial``, continuing from whatever it already holds."""
     have = partial.stat().st_size if partial.exists() else 0
-    headers = {"User-Agent": USER_AGENT}
+    # A compressed body is decoded on the way in, so its bytes on disk would not match the declared length, and a
+    # range would count positions in the encoded stream rather than in the file.
+    headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
     if have:
         headers["Range"] = f"bytes={have}-"
 

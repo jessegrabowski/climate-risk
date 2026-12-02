@@ -20,6 +20,7 @@ from climate_risk.data.hadcrut import HADCRUT
 from climate_risk.data.ipcc import IPCC
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.pwt import PWT
+from climate_risk.data.roni import RONI
 from climate_risk.data.source import ApiSource, DataSource, ManualSource, VendoredSource
 from climate_risk.data.usgs import COMCAT_LARGE_SHALLOW
 from climate_risk.data.world_bank import WORLD_BANK
@@ -37,6 +38,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "climate/hadcrut": HADCRUT,
     "climate/gpcc": FULL_DATA.sources[0],
     "climate/ipcc": IPCC,
+    "climate/roni": RONI,
     "hazard/emdat": EMDAT,
     "hazard/geo_disasters": GEO_DISASTERS,
     "hazard/usgs": COMCAT_LARGE_SHALLOW,

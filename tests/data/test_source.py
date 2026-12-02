@@ -15,6 +15,7 @@ from climate_risk.data.gpcc import FULL_DATA, MONITORING
 from climate_risk.data.hadcrut import HADCRUT
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.rbi import BALANCE_OF_PAYMENTS, CONSUMER_PRICES, FOREIGN_TRADE, QUARTERLY_GDP
+from climate_risk.data.roni import RONI
 from climate_risk.data.source import DataSource, ManualSource, ShapefileArchive, VendoredSource
 from climate_risk.data.usgs import COMCAT_LARGE_SHALLOW
 from climate_risk.data_functions.emdat_processing import EMDAT
@@ -207,6 +208,7 @@ SOURCES = (
         "OCEAN_HEAT": OCEAN_HEAT,
         "HADCRUT": HADCRUT,
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
+        "RONI": RONI,
         "WORLD": WORLD,
         "COASTLINE": COASTLINE,
         "RIVERS": RIVERS,
