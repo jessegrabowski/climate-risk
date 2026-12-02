@@ -56,7 +56,7 @@ Raw downloads keep the filename their publisher uses, at the top of the cache:
     emdat.xlsx
 
 Sources that unpack into many files, or that are fetched per country, per epoch or per scenario,
-get a subdirectory of their own: ``forcing/``, ``gadm/``, ``geo_disasters/``, ``geonames/``,
+get a subdirectory of their own: ``chirps/``, ``forcing/``, ``gadm/``, ``geo_disasters/``, ``geonames/``,
 ``ghsl/``, ``gpcc/``, ``osm/``, ``rbi/``, ``rivers/`` and ``shapefiles/``. Overlaps and distances measured
 on a grid's cells are kept under ``cell_samples/``.
 
