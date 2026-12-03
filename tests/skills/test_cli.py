@@ -45,7 +45,24 @@ def test_a_project_install_writes_the_skills_and_the_block(bundled, tmp_path, mo
 
     assert main(["--project", str(tmp_path)]) == 0
     assert (tmp_path / ".claude" / "skills" / "country-data" / "SKILL.md").is_file()
+    assert not (tmp_path / ".claude" / "skills" / "country-data" / "SKILL.md").is_symlink()
     assert BLOCK_START in (tmp_path / "AGENTS.md").read_text()
+
+
+def test_a_checkout_install_links_each_skill_back_to_the_checkout(bundled, tmp_path, monkeypatch):
+    checkout = tmp_path / "checkout"
+    (checkout / ".git").mkdir(parents=True)
+    (checkout / "climate_risk").mkdir()
+    source = bundled.rename(checkout / "climate_risk" / "skills")
+    monkeypatch.setattr(bundle, "SKILLS_SOURCE", source)
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+
+    assert main(["--project", str(project)]) == 0
+
+    installed = project / ".claude" / "skills" / "country-data" / "SKILL.md"
+    assert installed.is_symlink()
+    assert installed.resolve() == (source / "country-data" / "SKILL.md").resolve()
 
 
 def test_a_project_without_claude_gets_the_block_and_no_config_tree(bundled, tmp_path, monkeypatch):
