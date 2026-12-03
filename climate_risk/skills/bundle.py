@@ -36,6 +36,33 @@ def available_skills(source: Path | None = None) -> list[Path]:
     return sorted(path for path in source.iterdir() if (path / "SKILL.md").is_file())
 
 
+def from_checkout(source: Path | None = None) -> bool:
+    """
+    Say whether the bundled skills are read from a git checkout rather than an installed package.
+
+    Parameters
+    ----------
+    source : Path, optional
+        Directory of the bundled skills. Default None, meaning ``SKILLS_SOURCE``.
+
+    Returns
+    -------
+    checkout : bool
+        True when the repository root above ``source`` holds a ``.git`` entry.
+
+    Examples
+    --------
+    .. code-block:: python
+
+        from climate_risk.skills.bundle import from_checkout
+
+        placement = "link" if from_checkout() else "copy"
+    """
+    source = SKILLS_SOURCE if source is None else source
+
+    return (source.parents[1] / ".git").exists()
+
+
 def docs_source() -> Path | None:
     """
     Locate the concept pages: bundled in the wheel, else the repository tree for an editable install.

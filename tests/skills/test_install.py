@@ -17,10 +17,10 @@ def concepts(tmp_path):
 
 def test_a_second_install_keeps_a_local_edit(bundled, tmp_path):
     target = tmp_path / "skills" / "country-data"
-    install_skill(bundled / "country-data", target)
+    install_skill(bundled / "country-data", target, placement="copy")
     (target / "SKILL.md").write_text("edited by hand\n")
 
-    report = install_skill(bundled / "country-data", target)
+    report = install_skill(bundled / "country-data", target, placement="copy")
 
     assert "skip" in report
     assert (target / "SKILL.md").read_text() == "edited by hand\n"
@@ -28,10 +28,10 @@ def test_a_second_install_keeps_a_local_edit(bundled, tmp_path):
 
 def test_forcing_replaces_the_edit(bundled, tmp_path):
     target = tmp_path / "skills" / "country-data"
-    install_skill(bundled / "country-data", target)
+    install_skill(bundled / "country-data", target, placement="copy")
     (target / "SKILL.md").write_text("edited by hand\n")
 
-    report = install_skill(bundled / "country-data", target, force=True)
+    report = install_skill(bundled / "country-data", target, placement="copy", force=True)
 
     assert "install" in report
     assert "edited by hand" not in (target / "SKILL.md").read_text()
@@ -46,7 +46,7 @@ def test_forcing_over_a_symlink_unlinks_it_rather_than_writing_through_it(bundle
     target.parent.mkdir(parents=True)
     target.symlink_to(elsewhere)
 
-    install_skill(bundled / "country-data", target, force=True)
+    install_skill(bundled / "country-data", target, placement="copy", force=True)
 
     assert (elsewhere / "keep.md").is_file()
     assert (target / "SKILL.md").is_file()
@@ -67,7 +67,7 @@ def test_only_the_markdown_pages_are_carried_into_concepts(bundled, concepts, tm
     """The toctree beside them is Sphinx plumbing, and means nothing to a reader who is not a browser."""
     target = tmp_path / "skills" / "country-data"
 
-    install_skill(bundled / "country-data", target, concepts)
+    install_skill(bundled / "country-data", target, concepts, placement="copy")
 
     assert sorted(page.name for page in (target / "concepts").iterdir()) == ["data-layer.md", "places.md"]
 
@@ -75,8 +75,31 @@ def test_only_the_markdown_pages_are_carried_into_concepts(bundled, concepts, tm
 def test_a_skill_installs_without_concept_pages_and_says_so(bundled, tmp_path):
     target = tmp_path / "skills" / "country-data"
 
-    report = install_skill(bundled / "country-data", target, None)
+    report = install_skill(bundled / "country-data", target, None, placement="copy")
 
     assert (target / "SKILL.md").is_file()
     assert not (target / "concepts").exists()
     assert "not found" in report
+
+
+def test_a_linked_skill_shows_an_edit_to_its_source(bundled, concepts, tmp_path):
+    target = tmp_path / "skills" / "country-data"
+    install_skill(bundled / "country-data", target, concepts, placement="link")
+
+    (bundled / "country-data" / "SKILL.md").write_text("edited in the checkout\n")
+    (concepts / "places.md").write_text("# Places, edited\n")
+
+    assert (target / "SKILL.md").read_text() == "edited in the checkout\n"
+    assert (target / "concepts" / "places.md").read_text() == "# Places, edited\n"
+    assert sorted(page.name for page in (target / "concepts").iterdir()) == ["data-layer.md", "places.md"]
+
+
+def test_forcing_over_a_linked_skill_leaves_its_source_alone(bundled, tmp_path):
+    """rmtree on the installed directory removes the links in it, never the checkout they point to."""
+    target = tmp_path / "skills" / "country-data"
+    install_skill(bundled / "country-data", target, placement="link")
+
+    install_skill(bundled / "country-data", target, placement="copy", force=True)
+
+    assert (bundled / "country-data" / "SKILL.md").read_text().startswith("---\nname: country-data")
+    assert not (target / "SKILL.md").is_symlink()

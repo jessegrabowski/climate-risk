@@ -1,8 +1,11 @@
 import shutil
 
 from pathlib import Path
+from typing import Literal
 
 CLAUDE_CONFIG_DIRECTORY = ".claude"
+
+Placement = Literal["copy", "link"]
 
 CONCEPTS_DIRECTORY = "concepts"
 
@@ -40,13 +43,16 @@ def claude_skills_dir(root: Path) -> Path | None:
     return config / "skills" if config.is_dir() else None
 
 
-def install_skill(source: Path, target: Path, docs: Path | None = None, *, force: bool = False) -> str:
+def install_skill(
+    source: Path, target: Path, docs: Path | None = None, *, placement: Placement, force: bool = False
+) -> str:
     """
-    Copy one skill into place, leaving anything already there alone unless ``force``.
+    Place one skill, leaving anything already there alone unless ``force``.
 
-    The copy is a real copy rather than a symlink, so the installed skill keeps working when the
-    package is upgraded or removed. The concept pages are copied in beside it, which is what makes
-    the skill readable without a checkout.
+    ``target`` is a directory holding each entry of the skill and a ``concepts/`` directory of the
+    concept pages, each one either copied or linked back to its source. A link follows every edit
+    to the source and suits a checkout. A copy keeps working when the package is upgraded or
+    removed and suits an installed package.
 
     Parameters
     ----------
@@ -57,6 +63,8 @@ def install_skill(source: Path, target: Path, docs: Path | None = None, *, force
     docs : Path or None, optional
         Directory of concept pages to copy in, as :func:`climate_risk.skills.bundle.docs_source`
         returns. Default None, which installs the skill without them.
+    placement : {"copy", "link"}
+        Whether each file is copied or linked to its source.
     force : bool, optional
         Replace ``target`` if something is already there, discarding it. Default False.
 
@@ -74,7 +82,8 @@ def install_skill(source: Path, target: Path, docs: Path | None = None, *, force
         from climate_risk.skills import available_skills, docs_source, install_skill
 
         skill = available_skills()[0]
-        print(install_skill(skill, Path("proj/.claude/skills") / skill.name, docs=docs_source()))
+        target = Path("proj/.claude/skills") / skill.name
+        print(install_skill(skill, target, docs=docs_source(), placement="copy"))
     """
     if target.exists() or target.is_symlink():
         if not force:
@@ -86,11 +95,13 @@ def install_skill(source: Path, target: Path, docs: Path | None = None, *, force
         else:
             target.unlink()
 
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, target)
+    place = _link if placement == "link" else _copy
+    target.mkdir(parents=True)
+    for entry in sorted(source.iterdir()):
+        place(entry, target / entry.name)
 
     if docs is None:
-        return f"install  {target.name}  (concept pages not found)"
+        return f"install  {target.name}  ({placement}, concept pages not found)"
 
     concepts = target / CONCEPTS_DIRECTORY
     concepts.mkdir(exist_ok=True)
@@ -98,12 +109,25 @@ def install_skill(source: Path, target: Path, docs: Path | None = None, *, force
     # that mean nothing to a reader who is not a browser.
     pages = sorted(docs.glob("*.md"))
     for page in pages:
-        shutil.copy2(page, concepts / page.name)
+        place(page, concepts / page.name)
 
-    return f"install  {target.name}  (+{len(pages)} concept pages)"
+    return f"install  {target.name}  ({placement}, +{len(pages)} concept pages)"
 
 
-def install_all(skills: list[Path], skills_dir: Path, docs: Path | None = None, *, force: bool = False) -> list[str]:
+def _copy(source: Path, target: Path) -> None:
+    if source.is_dir():
+        shutil.copytree(source, target)
+    else:
+        shutil.copy2(source, target)
+
+
+def _link(source: Path, target: Path) -> None:
+    target.symlink_to(source.resolve())
+
+
+def install_all(
+    skills: list[Path], skills_dir: Path, docs: Path | None = None, *, placement: Placement, force: bool = False
+) -> list[str]:
     """
     Install every skill into ``skills_dir``.
 
@@ -114,7 +138,9 @@ def install_all(skills: list[Path], skills_dir: Path, docs: Path | None = None, 
     skills_dir : Path
         Directory the skills are written into.
     docs : Path or None, optional
-        Directory of concept pages to copy into each skill. Default None.
+        Directory of concept pages to place in each skill. Default None.
+    placement : {"copy", "link"}
+        Whether each file is copied or linked to its source.
     force : bool, optional
         Replace entries that already exist. Default False.
 
@@ -131,7 +157,9 @@ def install_all(skills: list[Path], skills_dir: Path, docs: Path | None = None, 
 
         from climate_risk.skills import available_skills, install_all
 
-        for line in install_all(available_skills(), Path("proj/.claude/skills"), docs=docs_source()):
+        for line in install_all(available_skills(), Path("proj/.claude/skills"), docs=docs_source(), placement="copy"):
             print(line)
     """
-    return [install_skill(skill, skills_dir / skill.name, docs=docs, force=force) for skill in skills]
+    return [
+        install_skill(skill, skills_dir / skill.name, docs=docs, placement=placement, force=force) for skill in skills
+    ]

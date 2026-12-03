@@ -79,7 +79,10 @@ def main(argv: list[str] | None = None) -> int:
     if skills_dir is None:
         print(f"No {CLAUDE_CONFIG_DIRECTORY} directory under {root}, so no skills were installed.")
     else:
-        for line in install_all(skills, skills_dir, docs=bundle.docs_source(), force=args.force):
+        # A checkout links, so an edit to a skill reaches every install. An installed package copies,
+        # because its directory moves or disappears when the package is upgraded or removed.
+        placement = "link" if bundle.from_checkout() else "copy"
+        for line in install_all(skills, skills_dir, docs=bundle.docs_source(), placement=placement, force=args.force):
             print(line)
 
     # AGENTS.md is a project-level convention, and no standard location exists for a user-level one,
