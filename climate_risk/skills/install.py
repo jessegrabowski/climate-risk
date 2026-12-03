@@ -75,6 +75,8 @@ def install_skill(
 
     Examples
     --------
+    Copy one skill and the concept pages into a project:
+
     .. code-block:: python
 
         from pathlib import Path
@@ -151,13 +153,16 @@ def install_all(
 
     Examples
     --------
+    Copy every bundled skill into a project and print what happened to each:
+
     .. code-block:: python
 
         from pathlib import Path
 
-        from climate_risk.skills import available_skills, install_all
+        from climate_risk.skills import available_skills, docs_source, install_all
 
-        for line in install_all(available_skills(), Path("proj/.claude/skills"), docs=docs_source(), placement="copy"):
+        skills_dir = Path("proj/.claude/skills")
+        for line in install_all(available_skills(), skills_dir, docs=docs_source(), placement="copy"):
             print(line)
     """
     return [

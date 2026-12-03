@@ -52,6 +52,8 @@ def from_checkout(source: Path | None = None) -> bool:
 
     Examples
     --------
+    Link the skills from a checkout, so an edit reaches every install, and copy them otherwise:
+
     .. code-block:: python
 
         from climate_risk.skills.bundle import from_checkout
