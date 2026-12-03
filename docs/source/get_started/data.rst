@@ -133,6 +133,10 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
        per year from 1981.
      - Public domain, citation requested
      - :func:`~climate_risk.data.chirps.load_chirps_pentads`
+   * - ADT-HURSAT
+     - Satellite estimates of tropical cyclone intensity, one file per storm, 1978 to 2024.
+     - NOAA/NCEI public data
+     - :func:`~climate_risk.data.adt_hursat.load_adt_hursat`
 
 GPCC and GHS-POP are the large ones. GPCC is fetched an archive per decade and a further archive per
 month after 2020, and GHS-POP is roughly a gigabyte per epoch. A country panel needs GPCC but not
@@ -140,6 +144,10 @@ GHS-POP, so a cache can stay small as long as the geospatial models are not bein
 
 CHIRPS is about 0.9 GB per year, so about 37 GB for the whole record. The loader reads a year's
 file in place and returns it unread, so a region costs only the cells it covers.
+
+ADT-HURSAT is small, about 225 MB, but it is 4,853 files fetched one request each. NOAA's bucket
+answers each in about a second, so a cold build takes over an hour. The dataset is static, so that
+happens once per cache.
 
 Services queried live
 ---------------------
@@ -186,6 +194,49 @@ run does not call them again.
 
 Nominatim's usage policy caps requests at one per second, and the loader honors it. Geocoding a
 country's events for the first time therefore takes as long as it takes.
+
+Services that need a key
+------------------------
+
+The Copernicus Climate Data Store serves its datasets to registered users only. A loader requests
+what it needs through :func:`~climate_risk.data.copernicus.retrieve`, which stores the answer under
+the loader's directory in the cache. A year already there needs no key.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 34 16 32
+
+   * - Dataset
+     - What it is
+     - license
+     - Loader
+   * - GTSM reanalysis
+     - Daily maximum storm surge from the Global Tide and Surge Model, forced with ERA5, 1950 to
+       2024, one request per year.
+     - CC BY 4.0
+     - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
+
+Setting up access takes four steps, once per machine and once per dataset for the license:
+
+1. Register or sign in at https://cds.climate.copernicus.eu.
+2. Copy the personal access token from your profile page.
+3. Write it to ``~/.cdsapirc``, then make the file readable only by you with
+   ``chmod 600 ~/.cdsapirc``:
+
+   .. code-block:: text
+
+       url: https://cds.climate.copernicus.eu/api
+       key: <your personal access token>
+
+4. Accept the dataset's license on the Download tab of its page, at the bottom under the terms of
+   use. For GTSM that is
+   https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download.
+   The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
+   filling in.
+
+Without a key, the loader raises with these steps. Without the license, the Data Store refuses the
+request with a link to the page where it is accepted. Requests queue on the Data Store, so a year it
+has not served recently can wait there for minutes.
 
 Shipped with the package
 ------------------------
