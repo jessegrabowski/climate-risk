@@ -33,6 +33,7 @@ def retrieve(dataset: str, request: Mapping[str, object], target: Path, *, force
     The request queues on the server and can take minutes to hours. The answer goes to a sibling ``.part`` file and
     is moved into place only once complete, so an interrupted download is never mistaken for a cache hit. The client
     reads the API key from ``CDSAPI_KEY`` or ``~/.cdsapirc``, and a missing key raises with the steps to set one up.
+    The request always goes to ``DATA_STORE``, whatever url ``CDSAPI_URL`` or ``~/.cdsapirc`` names.
 
     Parameters
     ----------
@@ -62,7 +63,7 @@ def retrieve(dataset: str, request: Mapping[str, object], target: Path, *, force
     partial.unlink(missing_ok=True)
 
     _log.info(f"Requesting {target.name} from the Climate Data Store dataset {dataset}")
-    cdsapi.Client(quiet=True).retrieve(dataset, dict(request), str(partial))
+    cdsapi.Client(url=f"{DATA_STORE}/api", quiet=True).retrieve(dataset, dict(request), str(partial))
     os.replace(partial, target)
 
     return target

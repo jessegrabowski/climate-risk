@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from climate_risk.data import copernicus
@@ -76,3 +78,31 @@ def test_a_cached_answer_needs_no_key(tmp_path, data_store, monkeypatch):
     target.write_text("2005")
 
     assert copernicus.retrieve("gtsm", {"year": "2005"}, target) == target
+
+
+@pytest.mark.parametrize("configured_by", ["key in the environment", "rc file naming another store"])
+def test_every_request_goes_to_the_climate_data_store(tmp_path, monkeypatch, configured_by):
+    """cdsapi takes its url from CDSAPI_URL or the rc file, and raises when neither names one."""
+    servers = []
+
+    class ResolvingClient:
+        def __init__(self, url=None, key=None, **kwargs):
+            self.url, _, _ = copernicus.cdsapi.api.get_url_key_verify(url, key, None)
+
+        def retrieve(self, dataset, request, target):
+            servers.append(self.url)
+            Path(target).write_text("answer")
+
+    monkeypatch.setattr(copernicus.cdsapi, "Client", ResolvingClient)
+    monkeypatch.delenv("CDSAPI_URL", raising=False)
+    monkeypatch.delenv("CDSAPI_KEY", raising=False)
+    rc_file = tmp_path / ".cdsapirc"
+    monkeypatch.setenv("CDSAPI_RC", str(rc_file))
+    if configured_by == "key in the environment":
+        monkeypatch.setenv("CDSAPI_KEY", "a key")
+    else:
+        rc_file.write_text("url: https://another-store.example/api\nkey: a key\n")
+
+    copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip")
+
+    assert servers == [f"{copernicus.DATA_STORE}/api"]
