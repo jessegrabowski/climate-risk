@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from climate_risk.data.chirps import pentad_source
 from climate_risk.data.co2 import CO2
 from climate_risk.data.fred import FRED
 from climate_risk.data.gadm import GADM
@@ -45,6 +46,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "hazard/geo_disasters": GEO_DISASTERS,
     "hazard/usgs": COMCAT_LARGE_SHALLOW,
     "hazard/ibtracs": IBTRACS,
+    "hazard/chirps": pentad_source(2005),
     "economic/world_bank": WORLD_BANK,
     "economic/fred": FRED,
     "economic/pwt": PWT,

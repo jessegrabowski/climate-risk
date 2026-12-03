@@ -25,6 +25,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~usgs.load_comcat_earthquakes
     ~roni.load_roni_data
     ~ibtracs.load_ibtracs
+    ~chirps.load_chirps_pentads
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
@@ -85,6 +86,7 @@ returns the frame the loader caches.
     ~usgs.transform_comcat
     ~roni.transform_roni
     ~ibtracs.transform_ibtracs
+    ~chirps.transform_chirps_pentads
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
@@ -257,6 +259,7 @@ Administrative units and event footprints
     ~ghsl.population_source
     ~ghsl.population_raster
     ~ibtracs.ibtracs_tracks
+    ~chirps.pentad_source
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows

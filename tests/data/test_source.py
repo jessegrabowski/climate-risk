@@ -6,6 +6,7 @@ import requests
 
 from climate_risk.config.registry import CONFIG_ROOT, read_place
 from climate_risk.config.schema import CountryConfig
+from climate_risk.data.chirps import pentad_source
 from climate_risk.data.co2 import CO2
 from climate_risk.data.fetch import USER_AGENT
 from climate_risk.data.forcing import FORCING_TABLES, forcing_source
@@ -212,6 +213,7 @@ SOURCES = (
         "IBTRACS": IBTRACS,
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
+        "CHIRPS_PENTADS": pentad_source(2005),
         "WORLD": WORLD,
         "COASTLINE": COASTLINE,
         "RIVERS": RIVERS,

@@ -128,10 +128,18 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
      - Global population rasters at 30 arcsecond resolution, one per five-year epoch from 1975.
      - European Commission reuse notice, attribution required
      - :func:`~climate_risk.data.ghsl.population_on_cells`
+   * - CHIRPS v3
+     - Precipitation over land in five-day totals, 60S to 60N at 0.05 degrees, one global file
+       per year from 1981.
+     - Public domain, citation requested
+     - :func:`~climate_risk.data.chirps.load_chirps_pentads`
 
 GPCC and GHS-POP are the large ones. GPCC is fetched an archive per decade and a further archive per
 month after 2020, and GHS-POP is roughly a gigabyte per epoch. A country panel needs GPCC but not
 GHS-POP, so a cache can stay small as long as the geospatial models are not being run.
+
+CHIRPS is about 0.9 GB per year, so about 37 GB for the whole record. The loader reads a year's
+file in place and returns it unread, so a region costs only the cells it covers.
 
 Services queried live
 ---------------------
