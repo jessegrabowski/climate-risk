@@ -8,7 +8,6 @@ from climate_risk.data.source import ApiSource
 ERA5_LAND_DATASET = "reanalysis-era5-land-monthly-means"
 FIRST_YEAR = 1950
 
-# One file per year, so the years get a directory of their own.
 FOLDER = "era5_land"
 
 ERA5_LAND = ApiSource(
