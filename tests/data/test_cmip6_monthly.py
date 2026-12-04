@@ -17,9 +17,10 @@ from climate_risk.data.cmip6_monthly import (
 NO_LEAP_MONTH_STARTS = np.cumsum([0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 THIRTY_DAY_MONTH_STARTS = np.arange(13) * 30
 TEMPERATURE = ("near_surface_air_temperature", "access_cm2", "historical")
+PUBLISHED = {"tas": "K", "pr": "kg m-2 s-1"}
 
 
-def piece(first_year, years=1, calendar="noleap", level=0.0) -> xr.Dataset:
+def piece(first_year, years=1, calendar="noleap", level=0.0, short_name="tas") -> xr.Dataset:
     """
     A file as published, with the middle of each month of ``years`` years since 2000. Each value is ``level`` plus the
     month's position in the file, 100 times the latitude's and 10 times the longitude's.
@@ -32,7 +33,7 @@ def piece(first_year, years=1, calendar="noleap", level=0.0) -> xr.Dataset:
     month, lat, lon = np.meshgrid(np.arange(len(centers)), np.arange(2), np.arange(3), indexing="ij")
     field = (level + month + 100 * lat + 10 * lon).astype("float32")
     return xr.Dataset(
-        {"tas": (("time", "lat", "lon"), field, {"units": "K"})},
+        {short_name: (("time", "lat", "lon"), field, {"units": PUBLISHED[short_name]})},
         coords={
             "time": ("time", centers, {"units": "days since 2000-01-01", "calendar": calendar}),
             "lat": [10.0, -10.0],
@@ -57,8 +58,9 @@ def data_store(monkeypatch):
 
         def retrieve(self, dataset, request, target):
             requests.append((dataset, request))
-            inside = Path(target).with_name("tas_Amon_ACCESS-CM2_historical_r1i1p1f1_gn_200501-200512.nc")
-            piece(2005).to_netcdf(inside, engine="h5netcdf")
+            short_name = {"near_surface_air_temperature": "tas", "precipitation": "pr"}[request["variable"]]
+            inside = Path(target).with_name(f"{short_name}_Amon_ACCESS-CM2_historical_r1i1p1f1_gn_200501-200512.nc")
+            piece(2005, short_name=short_name).to_netcdf(inside, engine="h5netcdf")
             with zipfile.ZipFile(target, "w") as bundle:
                 bundle.write(inside, inside.name)
                 bundle.writestr("provenance.json", "{}")
@@ -144,6 +146,26 @@ def test_a_run_is_requested_once_and_read_from_its_joined_file(tmp_path, data_st
     assert second.isel(time=3).sel(lat=10.0, lon=0.0).item() == 3.0
     assert second["time"].dt.year.to_numpy().tolist() == [2005] * 12
     assert data_store == [(CMIP6_DATASET, cmip6_monthly_request(*TEMPERATURE))]
+
+
+def test_precipitation_is_requested_whole_and_keeps_its_published_name_and_units(tmp_path, data_store):
+    precipitation = load_cmip6_monthly("precipitation", "access_cm2", "historical", tmp_path)
+
+    assert precipitation.name == "pr"
+    assert precipitation.attrs["units"] == "kg m-2 s-1"
+    assert data_store == [
+        (
+            CMIP6_DATASET,
+            {
+                "temporal_resolution": "monthly",
+                "experiment": "historical",
+                "variable": "precipitation",
+                "model": "access_cm2",
+                "year": [str(year) for year in range(1850, 2015)],
+                "month": [f"{month:02d}" for month in range(1, 13)],
+            },
+        )
+    ]
 
 
 def test_force_reload_requests_the_run_again(tmp_path, data_store):
