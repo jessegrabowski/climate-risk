@@ -217,9 +217,13 @@ the loader's directory in the cache. A year already there needs no key.
      - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
    * - ERA5-Land monthly means
      - Soil moisture, 2 m temperature, precipitation and potential evaporation from the ECMWF land
-       reanalysis, on a 0.1 degree grid from 1950, one request per year and region.
+       reanalysis, on a 0.1 degree grid from 1950, one request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.era5_land.load_era5_land_monthly`
+
+A year of ERA5-Land monthly means for the globe is a download of about 210 MB. The year 2005, requested
+in December 2026, took 81 seconds from request to file. A year the Data Store takes longer to prepare
+waits in its queue.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
