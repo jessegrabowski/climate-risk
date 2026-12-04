@@ -17,6 +17,7 @@ from climate_risk.data.gadm import GADM
 from climate_risk.data.geo_disasters import GEO_DISASTERS
 from climate_risk.data.geonames import country_dump
 from climate_risk.data.ghsl import population_source
+from climate_risk.data.glofas import GLOFAS
 from climate_risk.data.gpcc import FULL_DATA
 from climate_risk.data.gtsm import GTSM_SURGE
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
@@ -50,6 +51,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "hazard/ibtracs": IBTRACS,
     "hazard/chirps": pentad_source(2005),
     "hazard/gtsm": GTSM_SURGE,
+    "hazard/glofas": GLOFAS,
     "hazard/adt_hursat": ADT_HURSAT_STORMS,
     "economic/world_bank": WORLD_BANK,
     "economic/fred": FRED,
