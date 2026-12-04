@@ -3,8 +3,8 @@ Getting the data
 
 ``climate_risk`` ships no data. Every source is fetched into the :doc:`cache directory
 <cache-directory>` you name, and most of them are fetched by the library itself the first time
-you ask for them. Four are not, because their publishers forbid automated download. Those four are
-the wall a new user hits, so they come first.
+you ask for them. Some are not, because their publishers forbid automated download. Those are the
+wall a new user hits, so they come first.
 
 Sources you must obtain by hand
 -------------------------------
@@ -90,6 +90,11 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
      - What it is
      - license
      - Loader
+   * - SSP Basic Elements 3.2
+     - The official scenario paths of each country's population and GDP per head, for the five shared
+       socioeconomic pathways, to 2100.
+     - IIASA license adapted from CC BY 4.0. Reproducing a substantial portion is prohibited.
+     - :func:`~climate_risk.data.ssp.load_ssp_paths`
    * - NOAA CO2
      - Annual mean atmospheric CO2 at Mauna Loa.
      - Public domain
