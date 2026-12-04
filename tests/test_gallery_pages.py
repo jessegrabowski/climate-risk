@@ -12,6 +12,7 @@ import pytest
 from climate_risk.data.adt_hursat import ADT_HURSAT_STORMS
 from climate_risk.data.chirps import pentad_source
 from climate_risk.data.co2 import CO2
+from climate_risk.data.era5_land import ERA5_LAND
 from climate_risk.data.fred import FRED
 from climate_risk.data.gadm import GADM
 from climate_risk.data.geo_disasters import GEO_DISASTERS
@@ -50,6 +51,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "hazard/ibtracs": IBTRACS,
     "hazard/chirps": pentad_source(2005),
     "hazard/gtsm": GTSM_SURGE,
+    "hazard/era5_land": ERA5_LAND,
     "hazard/adt_hursat": ADT_HURSAT_STORMS,
     "economic/world_bank": WORLD_BANK,
     "economic/fred": FRED,
