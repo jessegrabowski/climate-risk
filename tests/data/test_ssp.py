@@ -1,108 +1,96 @@
-import polars as pl
-import pytest
+from pathlib import Path
 
-from climate_risk.data.ssp import SERIES, SSP_BASIC_ELEMENTS, database_names, load_ssp_paths, transform_ssp_paths
+import pandas as pd
+
+from climate_risk.data import ssp
+from climate_risk.data.ssp import SSP_BASIC_ELEMENTS, load_ssp_paths
 
 POPULATION = ("IIASA-WiC POP 2025", "Population", "million")
 INCOME = ("OECD ENV-Growth 2025", "GDP|PPP [per capita]", "USD_2017/yr")
 
 
-def sheet(rows):
-    """The workbook's sheet: the five key columns and then the years, as the file lays them out."""
-    return pl.DataFrame(
-        [[*key_columns, *values] for key_columns, values in rows],
-        schema=["Model", "Scenario", "Region", "Variable", "Unit", "2020", "2025"],
-        orient="row",
-    )
-
-
 def row(series, scenario, region, values):
     model, variable, unit = series
-    return (model, scenario, region, variable, unit), values
+    return [model, scenario, region, variable, unit, *values]
 
 
-def test_each_series_lands_under_its_own_name():
-    raw = sheet([row(POPULATION, "SSP2", "Laos", [7.0, 8.0]), row(INCOME, "SSP2", "Laos", [9000.0, 10000.0])])
-
-    paths = transform_ssp_paths(raw, {"LAO": "Laos"})
-
-    assert paths.select("quantity", "year", "value").rows() == [
-        ("gdp_per_capita", 2020, 9000.0),
-        ("gdp_per_capita", 2025, 10000.0),
-        ("population", 2020, 7.0),
-        ("population", 2025, 8.0),
-    ]
-
-
-def test_the_series_are_the_total_population_and_income_per_head_in_2017_dollars():
-    assert SERIES == {POPULATION: "population", INCOME: "gdp_per_capita"}
+def write_workbook(cache_dir: Path, rows) -> None:
+    """
+    Write the sheet as the release lays it out: the five key columns and then the years, with the 2030 column empty for
+    the first 100 rows.
+    """
+    filler = ("IIASA-WiC POP 2025", "Population|Female", "million")
+    empty_start = [row(filler, "SSP2", f"Region {number}", [1.0, None]) for number in range(100)]
+    sheet = pd.DataFrame(
+        empty_start + rows, columns=["Model", "Scenario", "Region", "Variable", "Unit", "2025", "2030"]
+    )
+    sheet.to_excel(cache_dir / SSP_BASIC_ELEMENTS.filename, sheet_name="data", index=False)
 
 
-def test_other_rows_of_the_workbook_are_left_out():
-    raw = sheet(
-        [
-            row(POPULATION, "SSP2", "Laos", [7.0, 8.0]),
-            row(("IIASA-WiC POP 2025", "Population|Female", "million"), "SSP2", "Laos", [3.0, 4.0]),
-            row(("OECD ENV-Growth 2025", "GDP|PPP", "billion USD_2017/yr"), "SSP2", "Laos", [1.0, 2.0]),
-            row(("OECD ENV-Growth 2025", "GDP|PPP [per capita]", "USD_2010/yr"), "SSP2", "Laos", [1.0, 2.0]),
-        ]
+def test_both_series_are_read_for_every_region_with_the_publishers_columns(tmp_path):
+    write_workbook(
+        tmp_path,
+        [row(POPULATION, "SSP2", "World", [8000.0, 8100.0]), row(INCOME, "SSP2", "Laos", [9000.0, 10000.5])],
     )
 
-    paths = transform_ssp_paths(raw, {"LAO": "Laos"})
+    paths = load_ssp_paths(tmp_path)
 
-    assert paths["quantity"].unique().to_list() == ["population"]
-    assert paths["value"].to_list() == [7.0, 8.0]
-
-
-def test_a_country_is_found_by_the_name_the_database_gives_it():
-    raw = sheet([row(POPULATION, "SSP1", "Viet Nam", [90.0, 95.0]), row(POPULATION, "SSP1", "Vietnam", [1.0, 2.0])])
-
-    paths = transform_ssp_paths(raw, database_names({"VNM": "Vietnam"}))
-
-    assert paths["ISO"].unique().to_list() == ["VNM"]
-    assert paths["value"].to_list() == [90.0, 95.0]
-
-
-def test_only_the_countries_asked_for_are_named():
-    names = database_names({"LAO": "Lao PDR", "THA": "Thailand"})
-
-    assert names == {"LAO": "Laos", "THA": "Thailand"}
-
-
-def test_regions_that_are_not_wanted_are_skipped():
-    raw = sheet([row(POPULATION, "SSP2", "Laos", [7.0, 8.0]), row(POPULATION, "SSP2", "World", [8000.0, 8100.0])])
-
-    assert transform_ssp_paths(raw, {"LAO": "Laos"})["ISO"].unique().to_list() == ["LAO"]
-
-
-def test_a_year_without_a_value_is_dropped_and_each_scenario_keeps_its_own_rows():
-    raw = sheet([row(POPULATION, "SSP1", "Laos", [7.0, None]), row(POPULATION, "SSP5", "Laos", [7.0, 9.0])])
-
-    paths = transform_ssp_paths(raw, {"LAO": "Laos"})
-
-    assert paths.select("scenario", "year", "value").rows() == [
-        ("SSP1", 2020, 7.0),
-        ("SSP5", 2020, 7.0),
-        ("SSP5", 2025, 9.0),
+    assert paths.columns == ["Model", "Scenario", "Region", "Variable", "Unit", "year", "value"]
+    assert paths.rows() == [
+        (INCOME[0], "SSP2", "Laos", INCOME[1], INCOME[2], 2025, 9000.0),
+        (INCOME[0], "SSP2", "Laos", INCOME[1], INCOME[2], 2030, 10000.5),
+        (POPULATION[0], "SSP2", "World", POPULATION[1], POPULATION[2], 2025, 8000.0),
+        (POPULATION[0], "SSP2", "World", POPULATION[1], POPULATION[2], 2030, 8100.0),
     ]
 
 
-def test_a_sheet_without_the_key_columns_is_refused():
-    raw = sheet([row(POPULATION, "SSP2", "Laos", [7.0, 8.0])]).rename({"Region": "Country"})
+def test_other_rows_of_the_workbook_are_left_out(tmp_path):
+    write_workbook(
+        tmp_path,
+        [
+            row(POPULATION, "SSP2", "Laos", [7.0, 8.0]),
+            row(("OECD ENV-Growth 2025", "GDP|PPP", "billion USD_2017/yr"), "SSP2", "Laos", [1.0, 2.0]),
+            row(("OECD ENV-Growth 2025", "GDP|PPP [per capita]", "USD_2010/yr"), "SSP2", "Laos", [1.0, 2.0]),
+        ],
+    )
 
-    with pytest.raises(ValueError, match="Region"):
-        transform_ssp_paths(raw, {"LAO": "Laos"})
+    assert load_ssp_paths(tmp_path)["value"].to_list() == [7.0, 8.0]
 
 
-def test_a_workbook_that_is_not_there_raises_with_the_license_and_the_path(tmp_path):
-    with pytest.raises(NotImplementedError, match="IIASA SSP database terms of use") as raised:
-        load_ssp_paths(tmp_path, {"LAO": "Laos"})
+def test_a_year_without_a_value_is_dropped_and_each_scenario_keeps_its_own_rows(tmp_path):
+    write_workbook(
+        tmp_path, [row(POPULATION, "SSP1", "Laos", [7.0, None]), row(POPULATION, "SSP5", "Laos", [7.0, 9.0])]
+    )
 
-    assert str(tmp_path / SSP_BASIC_ELEMENTS.filename) in str(raised.value)
+    paths = load_ssp_paths(tmp_path)
+
+    assert paths.select("Scenario", "year", "value").rows() == [
+        ("SSP1", 2025, 7.0),
+        ("SSP5", 2025, 7.0),
+        ("SSP5", 2030, 9.0),
+    ]
 
 
-def test_a_workbook_of_another_release_raises_with_the_hash_it_found(tmp_path):
-    (tmp_path / SSP_BASIC_ELEMENTS.filename).write_bytes(b"another release")
+def test_a_second_load_reads_the_cache_and_not_the_workbook(tmp_path):
+    write_workbook(tmp_path, [row(POPULATION, "SSP2", "Laos", [7.0, 8.0])])
+    first = load_ssp_paths(tmp_path)
+    write_workbook(tmp_path, [row(POPULATION, "SSP2", "Laos", [1.0, 2.0])])
 
-    with pytest.raises(ValueError, match="not the release this loader is built against"):
-        load_ssp_paths(tmp_path, {"LAO": "Laos"})
+    assert load_ssp_paths(tmp_path).equals(first)
+
+
+def test_force_reload_fetches_again_and_rereads_the_workbook(tmp_path, monkeypatch):
+    fetched = []
+
+    def fake_fetch(source, cache_dir, *, force=False):
+        fetched.append((source, force))
+        write_workbook(cache_dir, [row(POPULATION, "SSP2", "Laos", [float(len(fetched)), 8.0])])
+        return source.path(cache_dir)
+
+    monkeypatch.setattr(ssp, "fetch", fake_fetch)
+
+    load_ssp_paths(tmp_path)
+    reloaded = load_ssp_paths(tmp_path, force_reload=True)
+
+    assert fetched == [(SSP_BASIC_ELEMENTS, False), (SSP_BASIC_ELEMENTS, True)]
+    assert reloaded["value"].to_list() == [2.0, 8.0]
