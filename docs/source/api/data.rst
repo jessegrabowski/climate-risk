@@ -271,7 +271,6 @@ Administrative units and event footprints
     ~gtsm.gtsm_surge_request
     ~copernicus.retrieve
     ~era5.era5_precipitation_request
-    ~era5.wettest_five_days
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows

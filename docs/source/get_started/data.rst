@@ -217,9 +217,13 @@ the loader's directory in the cache. A year already there needs no key.
      - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
    * - ERA5 daily statistics
      - Daily precipitation totals from the ECMWF reanalysis, on a 0.25 degree grid from 1940, one
-       request per year and region.
+       request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.era5.load_era5_precipitation`
+
+A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
+December 2026 took 12 and 27 seconds from request to file. A year the Data Store takes longer to
+prepare waits in its queue.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
