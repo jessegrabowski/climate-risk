@@ -36,12 +36,12 @@ def retrieve(
     data_store: str = DATA_STORE,
 ) -> Path:
     """
-    Download one request to a Copernicus Climate Data Store dataset unless it is already at ``target``.
+    Download one request to a Copernicus data store dataset unless it is already at ``target``.
 
     The request queues on the server and can take minutes to hours. The answer goes to a sibling ``.part`` file and
     is moved into place only once complete, so an interrupted download is never mistaken for a cache hit. The client
     reads the API key from ``CDSAPI_KEY`` or ``~/.cdsapirc``, and a missing key raises with the steps to set one up.
-    The request always goes to ``DATA_STORE``, whatever url ``CDSAPI_URL`` or ``~/.cdsapirc`` names.
+    The request always goes to ``data_store``, whatever url ``CDSAPI_URL`` or ``~/.cdsapirc`` names.
 
     Parameters
     ----------
@@ -56,7 +56,7 @@ def retrieve(
     data_store : str, optional
         Address of the Copernicus store that serves the dataset. Default ``DATA_STORE``, the Climate Data Store. The
         flood datasets are on ``FLOOD_DATA_STORE`` instead, which takes the same key as the Climate Data Store but
-        has its own license pages. A ``CDSAPI_URL`` set in the environment overrides this.
+        has its own license pages.
 
     Returns
     -------
@@ -76,7 +76,7 @@ def retrieve(
     partial = target.with_suffix(target.suffix + ".part")
     partial.unlink(missing_ok=True)
 
-    _log.info(f"Requesting {target.name} from the Climate Data Store dataset {dataset}")
+    _log.info(f"Requesting {target.name} from the dataset {dataset} on {data_store}")
     cdsapi.Client(url=f"{data_store}/api", quiet=True).retrieve(dataset, dict(request), str(partial))
     os.replace(partial, target)
 

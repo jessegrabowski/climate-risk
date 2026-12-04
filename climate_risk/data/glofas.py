@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import numpy as np
 import xarray as xr
 
 from climate_risk.data.copernicus import FLOOD_DATA_STORE, retrieve
@@ -8,41 +7,38 @@ from climate_risk.data.source import ApiSource
 
 GLOFAS_DATASET = "cems-glofas-historical"
 FIRST_YEAR = 1979
-LAST_YEAR = 2025
 
-# One file per year, and per region when a region is asked for, so the years get a directory of their own.
+# One file per year, so the years get a directory of their own.
 FOLDER = "glofas"
 
 GLOFAS = ApiSource(
     url=f"{FLOOD_DATA_STORE}/datasets/{GLOFAS_DATASET}",
     license="CEMS-FLOODS datasets licence",
     citation=(
-        "Copernicus Emergency Management Service. River discharge and related historical data from the Global Flood "
-        "Awareness System, version 5.0. Copernicus Climate Change Service (C3S) Climate Data Store (CDS), "
+        "Joint Research Center, Copernicus Emergency Management Service (2019). River discharge and related historical "
+        "data from the Global Flood Awareness System. Early Warning Data Store (EWDS). "
         "https://doi.org/10.24381/cds.a4fdd6b9"
     ),
-    retrieved="2026-12-02",
+    retrieved="2026-12-04",
 )
 
 
-def glofas_request(year: int, area: tuple[float, float, float, float] | None = None) -> dict[str, object]:
+def glofas_request(year: int) -> dict[str, object]:
     """
-    Build the request for one year of daily river discharge.
+    Build the request for one year of daily river discharge, for the whole globe.
 
     Parameters
     ----------
     year : int
-        Calendar year, from ``FIRST_YEAR`` to ``LAST_YEAR``.
-    area : tuple of float, optional
-        Region as (west, south, east, north) in degrees. Default None, the whole globe.
+        Calendar year, from ``FIRST_YEAR`` on.
 
     Returns
     -------
     request : dict
         The request in the dataset's own form keys, for the consolidated product of version 5.0, the only version the
-        loader reads. The dataset takes a region as north, west, south, east, so the order changes here.
+        loader reads.
     """
-    request: dict[str, object] = {
+    return {
         "system_version": ["version_5_0"],
         "hydrological_model": ["lisflood"],
         "product_type": ["consolidated"],
@@ -54,11 +50,6 @@ def glofas_request(year: int, area: tuple[float, float, float, float] | None = N
         "data_format": "netcdf",
         "download_format": "unarchived",
     }
-    if area is not None:
-        west, south, east, north = area
-        request["area"] = [north, west, south, east]
-
-    return request
 
 
 def transform_glofas_discharge(raw: xr.Dataset) -> xr.DataArray:
@@ -68,75 +59,33 @@ def transform_glofas_discharge(raw: xr.Dataset) -> xr.DataArray:
     Parameters
     ----------
     raw : Dataset
-        The year's file, holding ``avg_dis`` (or ``dis24``) along ``valid_time``, ``latitude`` and ``longitude``.
-        ``valid_time`` is the end of the 24 hours a value averages, so a year's file runs from 2 January to 1 January
-        of the next.
+        The year's file, holding ``avg_dis`` along ``valid_time``, ``latitude`` and ``longitude``.
 
     Returns
     -------
     discharge : DataArray
-        The mean discharge of each day in m3 per second along ``time``, ``latitude`` and ``longitude``, with ``time``
-        the day averaged and longitude from -180 to 180. The sea is NaN.
+        ``avg_dis`` as published, the mean discharge of a day in m3 per second along ``valid_time``, ``latitude`` and
+        ``longitude``, with longitude from -180 to 180. The sea is NaN. ``valid_time`` marks the end of the 24 hours a
+        value averages, so a year's file runs from 2 January to 1 January of the next.
     """
-    name = next((name for name in ("avg_dis", "dis24") if name in raw.data_vars), None)
-    if name is None:
-        raise ValueError(f"The file holds {list(raw.data_vars)}, not a discharge")
-
-    discharge = raw[name].rename({"valid_time": "time"})
-    discharge = discharge.assign_coords(time=discharge["time"] - np.timedelta64(1, "D"))
-    longitude = discharge["longitude"].to_numpy()
-    if longitude.max() > 180:
-        discharge = discharge.assign_coords(longitude=((longitude + 180) % 360) - 180)
-    discharge = discharge.drop_vars([coord for coord in discharge.coords if coord not in discharge.dims])
-
-    result = discharge.sortby("longitude").astype("float32").rename("discharge")
-    result.attrs = {"long_name": "Mean river discharge of the day", "units": "m3 s-1"}
-
-    return result
+    return raw["avg_dis"]
 
 
-def annual_peak(discharge: xr.DataArray) -> xr.DataArray:
+def load_glofas_discharge(year: int, cache_dir: Path, *, force_reload: bool = False) -> xr.DataArray:
     """
-    Find the largest daily discharge of the year in each cell.
-
-    Parameters
-    ----------
-    discharge : DataArray
-        Daily discharge along ``time``, from one year's file.
-
-    Returns
-    -------
-    peak : DataArray
-        The largest day's discharge in m3 per second for each cell. A cell with no value on any day is NaN.
-    """
-    peak = discharge.max("time", skipna=True).rename("peak")
-    peak.attrs = {"long_name": "Largest daily discharge of the year", "units": "m3 s-1"}
-
-    return peak
-
-
-def load_glofas_discharge(
-    year: int,
-    cache_dir: Path,
-    *,
-    area: tuple[float, float, float, float] | None = None,
-    force_reload: bool = False,
-) -> xr.DataArray:
-    """
-    Load one year of GloFAS daily river discharge on a 0.05 degree grid, for the globe or one region.
+    Load one year of GloFAS daily river discharge for the whole globe on a 0.05 degree grid.
 
     The year is requested from the Copernicus flood data store into ``glofas/`` under ``cache_dir``, which needs a key
     in ``~/.cdsapirc`` and the dataset's license accepted on its page. The key is the same as for the Climate Data
-    Store, and the license is accepted separately. A year of the globe is large, so pass ``area`` for a region.
+    Store, and the license is accepted separately. A year is a download of about 2.5 GB and 32 GB in memory. The values
+    are read from the file as they are used, so select a region before loading.
 
     Parameters
     ----------
     year : int
-        Calendar year, from ``FIRST_YEAR`` to ``LAST_YEAR``.
+        Calendar year, from ``FIRST_YEAR`` on.
     cache_dir : Path
         Directory the source caches live under.
-    area : tuple of float, optional
-        Region as (west, south, east, north) in degrees. Default None, the whole globe.
     force_reload : bool, optional
         Request the year again. Default False.
 
@@ -147,28 +96,27 @@ def load_glofas_discharge(
 
     Examples
     --------
+    Load a year, cut out the Gulf coast and take each cell's largest day. Latitude runs from north to south:
+
     .. code-block:: python
 
         from pathlib import Path
 
-        from climate_risk.data.glofas import annual_peak, load_glofas_discharge
+        from climate_risk.data.glofas import load_glofas_discharge
 
-        discharge = load_glofas_discharge(2005, Path("data"), area=(-96, 25, -80, 36))
-        peak = annual_peak(discharge)
+        discharge = load_glofas_discharge(2005, Path("data"))
+        gulf = discharge.sel(latitude=slice(36, 25), longitude=slice(-96, -80)).load()
+        peak = gulf.max("valid_time")
     """
-    if not FIRST_YEAR <= year <= LAST_YEAR:
-        raise ValueError(f"GloFAS's historical discharge is loaded for {FIRST_YEAR} to {LAST_YEAR}, not {year}")
-
-    name = f"river_discharge_{year}"
-    if area is not None:
-        name += "_" + "_".join(f"{edge:g}" for edge in area)
+    if year < FIRST_YEAR:
+        raise ValueError(f"GloFAS's historical discharge starts in {FIRST_YEAR}, so there is no {year}")
 
     path = retrieve(
         GLOFAS_DATASET,
-        glofas_request(year, area),
-        cache_dir / FOLDER / f"{name}.nc",
+        glofas_request(year),
+        cache_dir / FOLDER / f"river_discharge_{year}.nc",
         force=force_reload,
         data_store=FLOOD_DATA_STORE,
     )
-    with xr.open_dataset(path, engine="h5netcdf") as raw:
-        return transform_glofas_discharge(raw).load()
+
+    return transform_glofas_discharge(xr.open_dataset(path, engine="h5netcdf"))

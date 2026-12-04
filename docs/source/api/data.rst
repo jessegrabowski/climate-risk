@@ -269,9 +269,8 @@ Administrative units and event footprints
     ~chirps.pentad_source
     ~adt_hursat.storm_source
     ~gtsm.gtsm_surge_request
-    ~copernicus.retrieve
     ~glofas.glofas_request
-    ~glofas.annual_peak
+    ~copernicus.retrieve
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows

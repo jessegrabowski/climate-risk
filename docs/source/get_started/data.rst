@@ -217,9 +217,13 @@ the loader's directory in the cache. A year already there needs no key.
      - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
    * - GloFAS river discharge
      - Daily river discharge from the Global Flood Awareness System's reanalysis, on a 0.05 degree grid from 1979,
-       one request per year and region.
+       one request per year.
      - CEMS-FLOODS datasets licence
      - :func:`~climate_risk.data.glofas.load_glofas_discharge`
+
+A year of GloFAS discharge for the globe is a download of about 2.5 GB, and 32 GB in memory. The year
+2005, requested in December 2026, took 115 seconds from request to file. An earlier request to the
+flood data store waited about three and a half hours in its queue.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
