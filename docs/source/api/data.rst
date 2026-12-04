@@ -280,13 +280,12 @@ Administrative units and event footprints
     ~chirps.pentad_source
     ~adt_hursat.storm_source
     ~gtsm.gtsm_surge_request
-    ~copernicus.retrieve
     ~era5.era5_precipitation_request
     ~era5_land.era5_land_request
     ~cmip6_rx5day.cmip6_rx5day_request
     ~cmip6_monthly.cmip6_monthly_request
     ~glofas.glofas_request
-    ~glofas.annual_peak
+    ~copernicus.retrieve
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows

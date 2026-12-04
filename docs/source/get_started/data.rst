@@ -242,7 +242,7 @@ the loader's directory in the cache. A year already there needs no key.
      - :func:`~climate_risk.data.cmip6_monthly.load_cmip6_monthly`
    * - GloFAS river discharge
      - Daily river discharge from the Global Flood Awareness System's reanalysis, on a 0.05 degree grid from 1979,
-       one request per year and region.
+       one request per year.
      - CEMS-FLOODS datasets licence
      - :func:`~climate_risk.data.glofas.load_glofas_discharge`
 
@@ -250,8 +250,10 @@ A year of ERA5 daily precipitation for the globe is a download of about 630 MB. 
 December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the
 globe is about 210 MB, and 2005, requested in December 2026, took 81 seconds. The historical runs of
 ACCESS-CM2, 1850 to 2014, are about 150 MB for monthly air temperature and 200 MB for monthly
-precipitation, and took 80 and 85 seconds. A request the Data Store takes longer to prepare waits in
-its queue.
+precipitation, and took 80 and 85 seconds. A year of GloFAS discharge for the globe is a download of
+about 2.5 GB, and 32 GB in memory. The year 2005, requested in December 2026, took 115 seconds. A
+request the Data Store takes longer to prepare waits in its queue, and an earlier request to the
+flood data store waited about three and a half hours.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
