@@ -29,6 +29,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~adt_hursat.load_adt_hursat
     ~gtsm.load_gtsm_surge
     ~cmip6_rx5day.load_cmip6_rx5day
+    ~cmip6_monthly.load_cmip6_monthly
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
@@ -94,6 +95,7 @@ returns the frame the loader caches.
     ~adt_hursat.transform_adt_hursat_storm
     ~gtsm.transform_surge_months
     ~cmip6_rx5day.transform_cmip6_rx5day
+    ~cmip6_monthly.transform_cmip6_monthly
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
@@ -271,6 +273,7 @@ Administrative units and event footprints
     ~gtsm.gtsm_surge_request
     ~copernicus.retrieve
     ~cmip6_rx5day.cmip6_rx5day_request
+    ~cmip6_monthly.cmip6_monthly_request
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows
