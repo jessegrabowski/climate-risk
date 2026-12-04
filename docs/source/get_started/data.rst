@@ -232,9 +232,12 @@ the loader's directory in the cache. A year already there needs no key.
      - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
    * - CMIP6 monthly air temperature
      - Monthly mean near-surface air temperature from one CMIP6 climate model, for the historical run or a scenario,
-       on the model's own grid. One request per model, experiment and run of years.
+       on the model's own grid. One request per variable, model and experiment, for the whole run.
      - CMIP6 - Data Access - Terms of Use
-     - :func:`~climate_risk.data.cmip6_temperature.load_cmip6_temperature`
+     - :func:`~climate_risk.data.cmip6_monthly.load_cmip6_monthly`
+
+The historical run of ACCESS-CM2's monthly air temperature, 1850 to 2014, is a download of about 150 MB.
+Requested in December 2026, it took 80 seconds from request to file.
 
 A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
 December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the

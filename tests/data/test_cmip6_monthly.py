@@ -10,127 +10,45 @@ from climate_risk.data import copernicus
 from climate_risk.data.cmip6_monthly import (
     CMIP6_DATASET,
     cmip6_monthly_request,
-    load_monthly,
-    monthly_pieces,
-    year_ranges,
-    yearly_mean,
+    load_cmip6_monthly,
+    transform_cmip6_monthly,
 )
 
-NO_LEAP_YEAR = np.cumsum([0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+NO_LEAP_MONTH_STARTS = np.cumsum([0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+THIRTY_DAY_MONTH_STARTS = np.arange(13) * 30
+TEMPERATURE = ("near_surface_air_temperature", "access_cm2", "historical")
 
 
-def piece(path, first_year, years=1, calendar="noleap", value=0.0):
-    """A file as published, with the middle of each month of ``years`` years on a no-leap calendar since 2000."""
+def piece(first_year, years=1, calendar="noleap", level=0.0) -> xr.Dataset:
+    """
+    A file as published, with the middle of each month of ``years`` years since 2000. Each value is ``level`` plus the
+    month's position in the file, 100 times the latitude's and 10 times the longitude's.
+    """
+    starts = THIRTY_DAY_MONTH_STARTS if calendar == "360_day" else NO_LEAP_MONTH_STARTS
+    year_length = starts[-1]
     centers = np.concatenate(
-        [(first_year - 2000 + year) * 365 + (NO_LEAP_YEAR[:-1] + NO_LEAP_YEAR[1:]) / 2 for year in range(years)]
+        [(first_year - 2000 + year) * year_length + (starts[:-1] + starts[1:]) / 2 for year in range(years)]
     )
-    field = np.full((len(centers), 2, 3), value, dtype="float32")
-    field += np.arange(len(centers), dtype="float32")[:, None, None]
-    raw = xr.Dataset(
-        {"tas": (("time", "lat", "lon"), field)},
-        coords={"time": centers, "lat": [10.0, -10.0], "lon": [0.0, 180.0, 270.0], "height": 2.0},
+    month, lat, lon = np.meshgrid(np.arange(len(centers)), np.arange(2), np.arange(3), indexing="ij")
+    field = (level + month + 100 * lat + 10 * lon).astype("float32")
+    return xr.Dataset(
+        {"tas": (("time", "lat", "lon"), field, {"units": "K"})},
+        coords={
+            "time": ("time", centers, {"units": "days since 2000-01-01", "calendar": calendar}),
+            "lat": [10.0, -10.0],
+            "lon": [0.0, 180.0, 270.0],
+            "height": 2.0,
+        },
     )
-    raw["time"].attrs = {"units": "days since 2000-01-01", "calendar": calendar}
-    raw.to_netcdf(path, engine="h5netcdf")
 
 
-def archive_of(path, *pieces):
-    """An archive as the Data Store returns it, with the pieces and the provenance files it adds."""
-    with zipfile.ZipFile(path, "w") as bundle:
-        for name, first_year, years in pieces:
-            piece(path.with_name(name), first_year, years)
-            bundle.write(path.with_name(name), name)
-            path.with_name(name).unlink()
-        bundle.writestr("provenance.json", "{}")
-
-
-def test_the_request_names_one_variable_one_model_and_every_month_of_the_years():
-    request = cmip6_monthly_request("precipitation", "access_cm2", "ssp2_4_5", [2041, 2040, 2041])
-
-    assert request["variable"] == "precipitation"
-    assert request["model"] == "access_cm2"
-    assert request["year"] == ["2040", "2041"]
-    assert isinstance(request["month"], list) and len(request["month"]) == 12
-    assert request["month"][0] == "01"
-    assert request["temporal_resolution"] == "monthly"
-
-
-def test_an_experiment_the_dataset_does_not_hold_is_refused():
-    with pytest.raises(ValueError, match="experiment is one of"):
-        cmip6_monthly_request("precipitation", "access_cm2", "ssp4_3_4", [2040])
-
-
-def test_a_set_of_years_is_named_by_its_runs():
-    assert year_ranges([2005, 2006, 2007, 2005]) == "2005-2007"
-    assert year_ranges([2081, 2041, 2042, 2100]) == "2041-2042_2081_2100"
-
-
-def test_the_months_come_from_the_models_calendar_and_longitudes_run_from_minus_180_to_180(tmp_path):
-    archive_of(tmp_path / "a.zip", ("tas_a.nc", 2005, 2))
-
-    field = monthly_pieces(tmp_path / "a.zip", "tas")
-
-    assert field.dims == ("time", "latitude", "longitude")
-    assert field["year"].to_numpy().tolist() == [2005] * 12 + [2006] * 12
-    assert field["month"].to_numpy().tolist() == list(range(1, 13)) * 2
-    assert field["longitude"].to_numpy().tolist() == [-180.0, -90.0, 0.0]
-    assert field["latitude"].to_numpy().tolist() == [-10.0, 10.0]
-    assert set(field.coords) == {"time", "latitude", "longitude", "year", "month"}
-
-
-def test_each_value_stays_with_its_month_and_cell(tmp_path):
-    archive_of(tmp_path / "a.zip", ("tas_a.nc", 2005, 1))
-
-    field = monthly_pieces(tmp_path / "a.zip", "tas")
-
-    # The file has the month's number at every cell.
-    assert field.sel(latitude=10.0, longitude=0.0).to_numpy().tolist() == list(map(float, range(12)))
-
-
-def test_pieces_for_stretches_of_years_are_joined_in_time_order(tmp_path):
-    archive_of(tmp_path / "a.zip", ("tas_b.nc", 2081, 1), ("tas_a.nc", 2041, 1))
-
-    field = monthly_pieces(tmp_path / "a.zip", "tas")
-
-    assert sorted(set(field["year"].to_numpy().tolist())) == [2041, 2081]
-    assert field["year"].to_numpy().tolist() == [2041] * 12 + [2081] * 12
-
-
-def test_a_month_in_two_pieces_is_refused(tmp_path):
-    archive_of(tmp_path / "a.zip", ("tas_a.nc", 2005, 2), ("tas_b.nc", 2006, 1))
-
-    with pytest.raises(ValueError, match="appears in two files"):
-        monthly_pieces(tmp_path / "a.zip", "tas")
-
-
-def test_an_archive_without_a_file_is_refused(tmp_path):
-    with zipfile.ZipFile(tmp_path / "a.zip", "w") as bundle:
-        bundle.writestr("provenance.json", "{}")
-
-    with pytest.raises(ValueError, match="no NetCDF file"):
-        monthly_pieces(tmp_path / "a.zip", "tas")
-
-
-def test_the_yearly_mean_weights_each_month_equally(tmp_path):
-    archive_of(tmp_path / "a.zip", ("tas_a.nc", 2005, 2))
-
-    yearly = yearly_mean(monthly_pieces(tmp_path / "a.zip", "tas"))
-
-    assert yearly["year"].to_numpy().tolist() == [2005, 2006]
-    assert yearly.isel(latitude=0, longitude=0).to_numpy().tolist() == [5.5, 17.5]
-
-
-def test_a_year_with_fewer_than_twelve_months_has_no_yearly_mean(tmp_path):
-    archive_of(tmp_path / "a.zip", ("tas_a.nc", 2005, 1))
-    field = monthly_pieces(tmp_path / "a.zip", "tas").isel(time=slice(0, 11))
-
-    with pytest.raises(ValueError, match="twelve months"):
-        yearly_mean(field)
+def decoded(raw: xr.Dataset) -> xr.Dataset:
+    return xr.decode_cf(raw, decode_times=xr.coders.CFDatetimeCoder(use_cftime=True))
 
 
 @pytest.fixture
 def data_store(monkeypatch):
-    """Answer every request with an archive, recording the requests made."""
+    """Answer every request with an archive and the provenance file the store adds, recording the requests made."""
     requests = []
 
     class FakeClient:
@@ -139,23 +57,107 @@ def data_store(monkeypatch):
 
         def retrieve(self, dataset, request, target):
             requests.append((dataset, request))
-            archive_of(Path(target), ("tas_a.nc", int(request["year"][0]), len(request["year"])))
+            inside = Path(target).with_name("tas_Amon_ACCESS-CM2_historical_r1i1p1f1_gn_200501-200512.nc")
+            piece(2005).to_netcdf(inside, engine="h5netcdf")
+            with zipfile.ZipFile(target, "w") as bundle:
+                bundle.write(inside, inside.name)
+                bundle.writestr("provenance.json", "{}")
+            inside.unlink()
 
     monkeypatch.setenv("CDSAPI_KEY", "a key")
     monkeypatch.setattr(copernicus.cdsapi, "Client", FakeClient)
     return requests
 
 
-def test_the_years_are_requested_once_and_read_from_their_archive(tmp_path, data_store):
-    first = load_monthly(
-        lambda field: field, "near_surface_air_temperature", "tas", "access_cm2", "historical", [2005], tmp_path, False
-    )
-    second = load_monthly(
-        lambda field: field, "near_surface_air_temperature", "tas", "access_cm2", "historical", [2005], tmp_path, False
-    )
+@pytest.mark.parametrize(("experiment", "first", "last"), [("historical", 1850, 2014), ("ssp2_4_5", 2015, 2100)])
+def test_the_request_is_the_whole_run_of_one_variable_from_one_model(experiment, first, last):
+    assert cmip6_monthly_request("near_surface_air_temperature", "access_cm2", experiment) == {
+        "temporal_resolution": "monthly",
+        "experiment": experiment,
+        "variable": "near_surface_air_temperature",
+        "model": "access_cm2",
+        "year": [str(year) for year in range(first, last + 1)],
+        "month": [f"{month:02d}" for month in range(1, 13)],
+    }
 
-    assert (tmp_path / "cmip6_monthly" / "near_surface_air_temperature_access_cm2_historical_2005.zip").exists()
-    xr.testing.assert_identical(first, second)
-    assert data_store == [
-        (CMIP6_DATASET, cmip6_monthly_request("near_surface_air_temperature", "access_cm2", "historical", [2005]))
+
+@pytest.mark.parametrize(
+    ("variable", "experiment", "message"),
+    [
+        ("near_surface_air_temperature", "ssp4_3_4", "experiment is one of"),
+        ("sea_level", "historical", "variable is one of"),
+    ],
+)
+def test_a_run_the_loader_does_not_read_is_refused(variable, experiment, message):
+    with pytest.raises(ValueError, match=message):
+        cmip6_monthly_request(variable, "access_cm2", experiment)
+
+
+def test_the_file_keeps_its_names_units_and_coordinates_with_longitudes_from_minus_180_to_180():
+    field = transform_cmip6_monthly([decoded(piece(2005))], "tas")
+
+    assert field.name == "tas"
+    assert field.dims == ("time", "lat", "lon")
+    assert field.attrs["units"] == "K"
+    assert field["height"].item() == 2.0
+    assert field["lon"].to_numpy().tolist() == [-180.0, -90.0, 0.0]
+    assert field["lat"].to_numpy().tolist() == [-10.0, 10.0]
+
+
+def test_each_value_stays_with_its_cell():
+    field = transform_cmip6_monthly([decoded(piece(2005))], "tas")
+
+    # The file's second latitude is 10S, and its longitudes 0, 180 and 270 sort to 180, 270 and 0.
+    assert field.isel(time=0).sel(lat=-10.0).to_numpy().tolist() == [110.0, 120.0, 100.0]
+
+
+@pytest.mark.parametrize(("calendar", "days_in_february"), [("noleap", 28), ("360_day", 30)])
+def test_the_dates_stay_on_the_models_calendar(calendar, days_in_february):
+    field = transform_cmip6_monthly([decoded(piece(2005, calendar=calendar))], "tas")
+
+    assert field["time"].dt.month.to_numpy().tolist() == list(range(1, 13))
+    assert field["time"].dt.days_in_month.to_numpy()[1] == days_in_february
+
+
+def test_pieces_for_stretches_of_years_are_joined_in_time_order():
+    pieces = [decoded(piece(2081, level=2000.0)), decoded(piece(2041, level=1000.0))]
+
+    field = transform_cmip6_monthly(pieces, "tas")
+
+    assert field["time"].dt.year.to_numpy().tolist() == [2041] * 12 + [2081] * 12
+    assert field.sel(lat=10.0, lon=0.0).to_numpy().tolist() == [
+        level + month for level in (1000.0, 2000.0) for month in range(12)
     ]
+
+
+def test_a_month_in_two_pieces_is_refused():
+    with pytest.raises(ValueError, match="appears in two files"):
+        transform_cmip6_monthly([decoded(piece(2005, years=2)), decoded(piece(2006))], "tas")
+
+
+def test_a_run_is_requested_once_and_read_from_its_joined_file(tmp_path, data_store):
+    first = load_cmip6_monthly(*TEMPERATURE, tmp_path)
+    (tmp_path / "cmip6_monthly" / "near_surface_air_temperature_access_cm2_historical.zip").unlink()
+    second = load_cmip6_monthly(*TEMPERATURE, tmp_path)
+
+    xr.testing.assert_identical(first, second)
+    assert second.isel(time=3).sel(lat=10.0, lon=0.0).item() == 3.0
+    assert second["time"].dt.year.to_numpy().tolist() == [2005] * 12
+    assert data_store == [(CMIP6_DATASET, cmip6_monthly_request(*TEMPERATURE))]
+
+
+def test_force_reload_requests_the_run_again(tmp_path, data_store):
+    load_cmip6_monthly(*TEMPERATURE, tmp_path)
+    load_cmip6_monthly(*TEMPERATURE, tmp_path, force_reload=True)
+
+    assert data_store == [(CMIP6_DATASET, cmip6_monthly_request(*TEMPERATURE))] * 2
+
+
+def test_an_archive_without_a_file_is_refused(tmp_path):
+    archive = tmp_path / "cmip6_monthly" / "near_surface_air_temperature_access_cm2_historical.zip"
+    archive.parent.mkdir()
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("provenance.json", "{}")
+
+    with pytest.raises(ValueError, match="no NetCDF file"):
+        load_cmip6_monthly(*TEMPERATURE, tmp_path)
