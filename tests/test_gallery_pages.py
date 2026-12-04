@@ -42,6 +42,7 @@ GALLERY = Path(__file__).resolve().parents[1] / "examples"
 # declaration type.
 DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "climate/co2": CO2,
+    "climate/cmip6_precipitation": CMIP6_MONTHLY,
     "climate/cmip6_temperature": CMIP6_MONTHLY,
     "climate/ocean_heat": OCEAN_HEAT,
     "climate/hadcrut": HADCRUT,
