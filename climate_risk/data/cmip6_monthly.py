@@ -146,7 +146,7 @@ def load_cmip6_monthly(
         )
         recent = run.sel(time=slice("2005", "2014"))
     """
-    request = cmip6_monthly_request(variable, model, experiment)
+    request = cmip6_monthly_request(variable=variable, model=model, experiment=experiment)
     short_name = SHORT_NAMES[variable]
     name = f"{variable}_{model}_{experiment}"
 
