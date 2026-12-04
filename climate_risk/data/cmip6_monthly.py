@@ -15,7 +15,7 @@ CMIP6_DATASET = "projections-cmip6"
 EXPERIMENTS = ("historical", "ssp1_2_6", "ssp2_4_5", "ssp3_7_0", "ssp5_8_5")
 
 # The names the dataset's form gives the variables, and the names the files use.
-SHORT_NAMES = {"near_surface_air_temperature": "tas"}
+SHORT_NAMES = {"near_surface_air_temperature": "tas", "precipitation": "pr"}
 
 # One archive and one joined array per variable, model and experiment, so the files get a directory of their own.
 FOLDER = "cmip6_monthly"
@@ -105,14 +105,15 @@ def load_cmip6_monthly(
 
     The run is requested from the Copernicus Climate Data Store into ``cmip6_monthly/`` under ``cache_dir``, which
     needs a key in ``~/.cdsapirc`` and the dataset's license accepted on its page. The joined series is stored beside
-    the archive. The historical run of air temperature from ``access_cm2`` is a download of about 150 MB. The field is
-    global on the model's own grid, and the values are read from the file as they are used, so select the years and
-    region before loading.
+    the archive. The historical run from ``access_cm2`` is a download of about 150 MB for air temperature and 200 MB for
+    precipitation. The field is global on the model's own grid, and the values are read from the file as they are used,
+    so select the years and region before loading.
 
     Parameters
     ----------
     variable : str
-        ``near_surface_air_temperature``.
+        ``near_surface_air_temperature``, which the files call ``tas`` and give in kelvin, or ``precipitation``, which
+        they call ``pr`` and give as a flux in kg of water per m2 per second.
     model : str
         The model's name as the dataset's form spells it, in lower case, such as ``access_cm2``.
     experiment : str
@@ -130,7 +131,7 @@ def load_cmip6_monthly(
 
     Examples
     --------
-    Load a run and take ten years of it:
+    Load a run, take ten years of it and total each month in mm, which a kilogram of water per square meter is:
 
     .. code-block:: python
 
@@ -139,12 +140,13 @@ def load_cmip6_monthly(
         from climate_risk.data.cmip6_monthly import load_cmip6_monthly
 
         run = load_cmip6_monthly(
-            variable="near_surface_air_temperature",
+            variable="precipitation",
             model="access_cm2",
             experiment="historical",
             cache_dir=Path("data"),
         )
         recent = run.sel(time=slice("2005", "2014"))
+        totals = recent * 86400 * recent["time"].dt.days_in_month
     """
     request = cmip6_monthly_request(variable=variable, model=model, experiment=experiment)
     short_name = SHORT_NAMES[variable]

@@ -220,14 +220,15 @@ the loader's directory in the cache. A year already there needs no key.
        or a scenario, on the model's own grid. One request per model and experiment.
      - CMIP6 indicators dataset licence (CICERO)
      - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
-   * - CMIP6 monthly air temperature
-     - Monthly mean near-surface air temperature from one CMIP6 climate model, for the historical run or a scenario,
-       on the model's own grid. One request per variable, model and experiment, for the whole run.
+   * - CMIP6 monthly data
+     - Monthly mean near-surface air temperature or precipitation from one CMIP6 climate model, for the historical run
+       or a scenario, on the model's own grid. One request per variable, model and experiment, for the whole run.
      - CMIP6 - Data Access - Terms of Use
      - :func:`~climate_risk.data.cmip6_monthly.load_cmip6_monthly`
 
-The historical run of ACCESS-CM2's monthly air temperature, 1850 to 2014, is a download of about 150 MB.
-Requested in December 2026, it took 80 seconds from request to file.
+The historical runs of ACCESS-CM2, 1850 to 2014, are downloads of about 150 MB for monthly air
+temperature and 200 MB for monthly precipitation. Requested in December 2026, they took 80 and 85
+seconds from request to file.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
