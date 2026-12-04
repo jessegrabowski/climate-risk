@@ -271,7 +271,6 @@ Administrative units and event footprints
     ~gtsm.gtsm_surge_request
     ~copernicus.retrieve
     ~cmip6_rx5day.cmip6_rx5day_request
-    ~cmip6_time.year_and_month
     ~gpcc.GriddedProduct
     ~gpcc.coverage_of
     ~model_frame.event_windows
