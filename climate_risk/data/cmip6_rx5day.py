@@ -82,14 +82,13 @@ def transform_cmip6_rx5day(raw: xr.Dataset) -> xr.DataArray:
     -------
     rx5day : DataArray
         ``rx5dayETCCDI``, the largest total over five consecutive days of each year, with the file's attributes and
-        coordinates, along ``year``, ``lat`` and ``lon``. ``year`` is the calendar year of each stamp. ``lat`` and
-        ``lon`` are ascending, and ``lon`` runs from -180 to 180.
+        coordinates, along ``time``, ``lat`` and ``lon``. ``time`` holds ``cftime`` dates on the model's calendar.
+        ``lat`` and ``lon`` are ascending, and ``lon`` runs from -180 to 180.
     """
     field = raw["rx5dayETCCDI"]
     longitude = ((field["lon"].to_numpy() + 180) % 360) - 180
-    field = field.assign_coords(time=field["time"].dt.year.to_numpy(), lon=("lon", longitude, field["lon"].attrs))
 
-    return field.rename(time="year").sortby("lon").sortby("lat")
+    return field.assign_coords(lon=("lon", longitude, field["lon"].attrs)).sortby("lon").sortby("lat")
 
 
 def load_cmip6_rx5day(

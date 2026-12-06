@@ -85,8 +85,8 @@ def test_the_file_keeps_its_names_units_and_coordinates_on_ascending_axes():
     rx5day = transform_cmip6_rx5day(decoded(model_file()))
 
     assert rx5day.name == "rx5dayETCCDI"
-    assert rx5day.dims == ("year", "lat", "lon")
-    assert rx5day["year"].to_numpy().tolist() == [2015, 2016, 2017]
+    assert rx5day.dims == ("time", "lat", "lon")
+    assert rx5day["time"].dt.year.to_numpy().tolist() == [2015, 2016, 2017]
     assert rx5day["lon"].to_numpy().tolist() == [-180.0, -90.0, 0.0]
     assert rx5day["lat"].to_numpy().tolist() == [-10.0, 10.0]
     assert rx5day["height"].item() == 2.0
@@ -101,15 +101,18 @@ def test_the_years_follow_the_models_calendar(calendar, years):
     # Day 362 is in December 2015 on the gregorian calendar and past the end of a year of 360 days.
     raw = decoded(model_file(offsets=(362.0, 722.0, 1082.0), calendar=calendar))
 
-    assert transform_cmip6_rx5day(raw)["year"].to_numpy().tolist() == years
+    time = transform_cmip6_rx5day(raw)["time"]
+
+    assert time.dt.calendar == calendar
+    assert time.dt.year.to_numpy().tolist() == years
 
 
 def test_each_value_stays_with_its_cell():
     rx5day = transform_cmip6_rx5day(decoded(model_file()))
 
     # In the file, the first year at 10N is 0, 1, 2 along the longitudes 0, 180 and 270.
-    assert rx5day.sel(year=2015, lat=10.0).to_numpy().tolist() == [1.0, 2.0, 0.0]
-    assert rx5day.sel(year=2017, lat=-10.0, lon=0.0).item() == 15.0
+    assert rx5day.isel(time=0).sel(lat=10.0).to_numpy().tolist() == [1.0, 2.0, 0.0]
+    assert rx5day.isel(time=2).sel(lat=-10.0, lon=0.0).item() == 15.0
 
 
 def test_a_run_is_requested_once_and_read_from_its_archive(tmp_path, data_store):
@@ -117,7 +120,7 @@ def test_a_run_is_requested_once_and_read_from_its_archive(tmp_path, data_store)
     second = load_cmip6_rx5day("access_cm2", "historical", tmp_path, **RUN)
 
     assert (tmp_path / "cmip6_rx5day" / "access_cm2_historical_r1i1p1f1_1850_2014_v2_0.zip").exists()
-    assert first.sel(year=2017, lat=-10.0, lon=0.0).item() == 15.0
+    assert first.isel(time=2).sel(lat=-10.0, lon=0.0).item() == 15.0
     xr.testing.assert_identical(first, second)
     assert data_store == [(RX5DAY_DATASET, cmip6_rx5day_request("access_cm2", "historical", **RUN))]
 
