@@ -83,10 +83,17 @@ def transform_cmip6_monthly(pieces: Iterable[xr.Dataset], short_name: str) -> xr
     -------
     field : DataArray
         The variable with the files' units, attributes and coordinates along ``time``, ``lat`` and ``lon``, sorted
-        along each, with ``lon`` from -180 to 180. ``time`` holds dates on the model's own calendar.
+        along each, with ``lon`` from -180 to 180. ``time`` holds dates on the model's own calendar. The attributes
+        are the variable's and the files' own, such as ``variant_label`` naming the ensemble member, less any that
+        differ between the files.
     """
     joined = xr.concat(
-        [piece[short_name] for piece in pieces], dim="time", coords="different", compat="equals", join="exact"
+        [piece[short_name].assign_attrs(piece.attrs | piece[short_name].attrs) for piece in pieces],
+        dim="time",
+        coords="different",
+        compat="equals",
+        join="exact",
+        combine_attrs="drop_conflicts",
     )
     if not joined.indexes["time"].is_unique:
         raise ValueError("Some month appears in two files")

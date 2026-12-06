@@ -21,8 +21,9 @@ TEMPERATURE = ("near_surface_air_temperature", "access_cm2", "historical")
 
 def piece(first_year, years=1, calendar="noleap", level=0.0) -> xr.Dataset:
     """
-    A file as published, with the middle of each month of ``years`` years since 2000. Each value is ``level`` plus the
-    month's position in the file, 100 times the latitude's and 10 times the longitude's.
+    A file as published, with the middle of each month of ``years`` years since 2000 and the run's global attributes,
+    of which ``tracking_id`` differs from file to file. Each value is ``level`` plus the month's position in the file,
+    100 times the latitude's and 10 times the longitude's.
     """
     starts = THIRTY_DAY_MONTH_STARTS if calendar == "360_day" else NO_LEAP_MONTH_STARTS
     year_length = starts[-1]
@@ -39,6 +40,7 @@ def piece(first_year, years=1, calendar="noleap", level=0.0) -> xr.Dataset:
             "lon": [0.0, 180.0, 270.0],
             "height": 2.0,
         },
+        attrs={"variant_label": "r1i1p1f1", "source_id": "ACCESS-CM2", "tracking_id": f"hdl:21.14100/{first_year}"},
     )
 
 
@@ -130,6 +132,14 @@ def test_pieces_for_stretches_of_years_are_joined_in_time_order():
     ]
 
 
+def test_the_runs_attributes_survive_the_join_and_those_that_differ_between_files_are_dropped():
+    field = transform_cmip6_monthly([decoded(piece(2041)), decoded(piece(2081))], "tas")
+
+    assert field.attrs["variant_label"] == "r1i1p1f1"
+    assert field.attrs["source_id"] == "ACCESS-CM2"
+    assert "tracking_id" not in field.attrs
+
+
 def test_a_month_in_two_pieces_is_refused():
     with pytest.raises(ValueError, match="appears in two files"):
         transform_cmip6_monthly([decoded(piece(2005, years=2)), decoded(piece(2006))], "tas")
@@ -141,6 +151,7 @@ def test_a_run_is_requested_once_and_read_from_its_joined_file(tmp_path, data_st
     second = load_cmip6_monthly(*TEMPERATURE, tmp_path)
 
     xr.testing.assert_identical(first, second)
+    assert second.attrs["variant_label"] == "r1i1p1f1"
     assert second.isel(time=3).sel(lat=10.0, lon=0.0).item() == 3.0
     assert second["time"].dt.year.to_numpy().tolist() == [2005] * 12
     assert data_store == [(CMIP6_DATASET, cmip6_monthly_request(*TEMPERATURE))]
