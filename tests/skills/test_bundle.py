@@ -2,12 +2,14 @@ import re
 
 from pathlib import Path
 
+import pytest
+
 from climate_risk.data.gadm import GADM
 from climate_risk.data.geo_disasters import GEO_DISASTERS
 from climate_risk.data.pwt import PWT
 from climate_risk.data_functions.emdat_processing import EMDAT
 from climate_risk.skills import bundle
-from climate_risk.skills.bundle import available_skills, docs_source
+from climate_risk.skills.bundle import available_skills, docs_source, from_checkout
 
 
 def test_discovery_takes_only_directories_holding_a_skill_file(bundled):
@@ -85,3 +87,15 @@ def test_the_shipped_prose_states_the_real_filename_for_every_licensed_source():
     for source in (EMDAT, GADM, GEO_DISASTERS, PWT):
         assert source.filename in prose, source.filename
         assert source.homepage in prose, source.homepage
+
+
+@pytest.mark.parametrize("git_entry", ["directory", "file"])
+def test_a_bundle_under_a_git_root_is_a_checkout(tmp_path, git_entry):
+    """A worktree's ``.git`` is a file pointing at the main repository, not a directory."""
+    if git_entry == "directory":
+        (tmp_path / ".git").mkdir()
+    else:
+        (tmp_path / ".git").write_text("gitdir: /elsewhere/.git/worktrees/branch\n")
+
+    assert from_checkout(tmp_path / "climate_risk" / "skills")
+    assert not from_checkout(tmp_path / "site-packages" / "climate_risk" / "skills")

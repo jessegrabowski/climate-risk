@@ -5,7 +5,7 @@ from pathlib import Path
 
 from climate_risk.skills import bundle
 from climate_risk.skills.agents_file import AGENTS_FILE, agents_block, update_agents_file
-from climate_risk.skills.install import CLAUDE_CONFIG_DIRECTORY, claude_skills_dir, install_all
+from climate_risk.skills.install import CLAUDE_CONFIG_DIRECTORY, Placement, claude_skills_dir, install_all
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -79,7 +79,10 @@ def main(argv: list[str] | None = None) -> int:
     if skills_dir is None:
         print(f"No {CLAUDE_CONFIG_DIRECTORY} directory under {root}, so no skills were installed.")
     else:
-        for line in install_all(skills, skills_dir, docs=bundle.docs_source(), force=args.force):
+        # A checkout links, so an edit to a skill reaches every install. An installed package copies,
+        # because its directory moves or disappears when the package is upgraded or removed.
+        placement: Placement = "link" if bundle.from_checkout() else "copy"
+        for line in install_all(skills, skills_dir, docs=bundle.docs_source(), placement=placement, force=args.force):
             print(line)
 
     # AGENTS.md is a project-level convention, and no standard location exists for a user-level one,
