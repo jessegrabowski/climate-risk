@@ -182,6 +182,7 @@ Caching
     ~cache.pandas_parquet
     ~cache.polars_parquet
     ~cache.geo_parquet
+    ~cache.netcdf_cftime_array
     ~cache.cache_key
     ~cache.builder_fingerprint
     ~cell_samples.features_fingerprint

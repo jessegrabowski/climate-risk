@@ -7,7 +7,7 @@ from pathlib import Path
 
 import xarray as xr
 
-from climate_risk.data.cache import builder_fingerprint, cached, netcdf_array
+from climate_risk.data.cache import builder_fingerprint, cached, netcdf_cftime_array
 from climate_risk.data.copernicus import retrieve
 from climate_risk.data.source import ApiSource
 
@@ -165,6 +165,8 @@ def load_cmip6_monthly(
                 raise ValueError(f"{archive.name} holds no NetCDF file")
             return transform_cmip6_monthly(pieces, short_name).load()
 
-    reading = builder_fingerprint(build, transform_cmip6_monthly, cmip6_monthly_request, netcdf_array)
+    reading = builder_fingerprint(build, transform_cmip6_monthly, cmip6_monthly_request, netcdf_cftime_array)
 
-    return cached(cache_dir / FOLDER, name, build, netcdf_array(), params={"reading": reading}, force=force_reload)
+    return cached(
+        cache_dir / FOLDER, name, build, netcdf_cftime_array(), params={"reading": reading}, force=force_reload
+    )

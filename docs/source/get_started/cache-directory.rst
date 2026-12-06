@@ -60,9 +60,10 @@ their own: ``adt_hursat/``, ``chirps/``, ``cmip6_monthly/``, ``cmip6_rx5day/``, 
 ``gadm/``, ``geo_disasters/``, ``geonames/``, ``ghsl/``, ``gpcc/``, ``gtsm/``, ``osm/``, ``rbi/``, ``rivers/`` and
 ``shapefiles/``. Overlaps and distances measured on a grid's cells are kept under ``cell_samples/``.
 
-Derived frames, meaning anything a loader computed rather than downloaded, are stored as parquet
-under a name built from what was asked for. :func:`~climate_risk.data.cache.cache_key` builds the
-stem, so ``points`` requested with a grid size of 400 over Southeast Asia is stored as:
+Derived frames, meaning anything a loader computed rather than downloaded, are stored as parquet,
+and derived gridded arrays as netCDF, under a name built from what was asked for.
+:func:`~climate_risk.data.cache.cache_key` builds the stem, so ``points`` requested with a grid size
+of 400 over Southeast Asia is stored as:
 
 .. code-block:: text
 

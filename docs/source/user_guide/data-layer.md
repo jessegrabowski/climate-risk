@@ -78,9 +78,11 @@ return cached(cache_dir, "co2", build, polars_parquet(), force=force_reload)
 cache never touches the network.
 
 The format argument is a `CacheFormat`: a matched reader and writer declared together, so the two
-cannot drift apart. Three are shipped: `pandas_parquet`, `polars_parquet` and `geo_parquet`.
-Parquet is used throughout because it carries dtypes, the index, and in the geospatial case the
-CRS, so nothing has to be restored by hand on the way back in.
+cannot drift apart. Four are shipped: `pandas_parquet`, `polars_parquet` and `geo_parquet` for
+frames, and `netcdf_cftime_array` for a gridded array whose times are on a model's calendar.
+Parquet carries dtypes, the index, and in the geospatial case the CRS, so nothing has to be
+restored by hand on the way back in. netCDF carries an array's coordinates, attributes and time
+encoding the same way.
 
 ### Keys
 

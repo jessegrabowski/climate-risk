@@ -83,7 +83,7 @@ def geo_parquet() -> CacheFormat[gpd.GeoDataFrame]:
     )
 
 
-def netcdf_array() -> CacheFormat[xr.DataArray]:
+def netcdf_cftime_array() -> CacheFormat[xr.DataArray]:
     """A netCDF round-trip for one array. It is read back lazily, with its times as ``cftime`` dates."""
     return CacheFormat(
         suffix=".nc",
