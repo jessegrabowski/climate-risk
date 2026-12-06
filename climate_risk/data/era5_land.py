@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import xarray as xr
 
 from climate_risk.data.copernicus import retrieve
@@ -50,7 +51,7 @@ def era5_land_request(year: int) -> dict[str, object]:
 
 def transform_era5_land_months(raw: xr.Dataset) -> xr.Dataset:
     """
-    Put one year's file on longitudes from -180 to 180.
+    Put one year's file on longitudes from -180 to 180, with cell centers on exact tenths of a degree.
 
     Parameters
     ----------
@@ -66,9 +67,13 @@ def transform_era5_land_months(raw: xr.Dataset) -> xr.Dataset:
         leaving the surface as negative. Each is a monthly mean along ``valid_time``, ``latitude`` and ``longitude``,
         and is NaN over the sea. Longitude runs from -180 to 180.
     """
-    longitude = raw["longitude"].to_numpy()
+    # The file's cell centers carry float noise, and so does the wrap, so a slice bound on a center would miss it.
+    longitude = ((raw["longitude"].to_numpy() + 180) % 360) - 180
 
-    return raw.assign_coords(longitude=((longitude + 180) % 360) - 180).sortby("longitude")
+    return raw.assign_coords(
+        latitude=np.round(raw["latitude"].to_numpy(), 3),
+        longitude=np.round(longitude, 3),
+    ).sortby("longitude")
 
 
 def load_era5_land_monthly(year: int, cache_dir: Path, *, force_reload: bool = False) -> xr.Dataset:

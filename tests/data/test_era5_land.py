@@ -85,6 +85,18 @@ def test_the_files_names_values_and_units_pass_through_on_longitudes_from_minus_
     )
 
 
+def test_a_slice_bounded_on_cell_centers_keeps_the_edge_cells():
+    """The published centers carry float noise, and wrapping 263.9 gives -96.10000000000002."""
+    raw = year_file().assign_coords(latitude=[31.000000000000004, 30.900000000000002], longitude=[0.0, 180.0, 263.9])
+
+    months = transform_era5_land_months(raw)
+    edge = months.sel(latitude=slice(31.0, 30.9), longitude=slice(-96.1, 0.0))
+
+    assert months["latitude"].to_numpy().tolist() == [31.0, 30.9]
+    assert months["longitude"].to_numpy().tolist() == [-180.0, -96.1, 0.0]
+    assert (edge.sizes["latitude"], edge.sizes["longitude"]) == (2, 2)
+
+
 def test_the_sea_stays_missing():
     months = transform_era5_land_months(year_file())
 
