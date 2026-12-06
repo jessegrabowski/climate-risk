@@ -227,7 +227,7 @@ the loader's directory in the cache. A year already there needs no key.
      - :func:`~climate_risk.data.era5_land.load_era5_land_monthly`
    * - CMIP6 extreme precipitation index
      - Yearly largest five-day precipitation total (Rx5day) from one CMIP6 climate model, for the historical run
-       or a scenario, on the model's own grid. One request per model and experiment.
+       or a scenario, on the model's own grid. One request per model, experiment, member, period and version.
      - CMIP6 indicators dataset licence (CICERO)
      - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
 
