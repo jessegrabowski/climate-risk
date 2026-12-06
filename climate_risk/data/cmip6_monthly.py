@@ -112,9 +112,9 @@ def load_cmip6_monthly(
 
     The run is requested from the Copernicus Climate Data Store into ``cmip6_monthly/`` under ``cache_dir``, which
     needs a key in ``~/.cdsapirc`` and the dataset's license accepted on its page. The joined series is stored beside
-    the archive. The historical run of air temperature from ``access_cm2`` is a download of about 150 MB. The field is
-    global on the model's own grid, and the values are read from the file as they are used, so select the years and
-    region before loading.
+    the archive, and a changed request needs ``force_reload=True`` because the archive is reused. The historical run of
+    air temperature from ``access_cm2`` is a download of about 150 MB. The field is global on the model's own grid, and
+    the values are read from the file as they are used, so select the years and region before loading.
 
     Parameters
     ----------
@@ -172,7 +172,7 @@ def load_cmip6_monthly(
                 raise ValueError(f"{archive.name} holds no NetCDF file")
             return transform_cmip6_monthly(pieces, short_name).load()
 
-    reading = builder_fingerprint(build, transform_cmip6_monthly, cmip6_monthly_request, netcdf_cftime_array)
+    reading = builder_fingerprint(build, transform_cmip6_monthly, netcdf_cftime_array)
 
     return cached(
         cache_dir / FOLDER, name, build, netcdf_cftime_array(), params={"reading": reading}, force=force_reload
