@@ -157,6 +157,13 @@ def test_a_run_is_requested_once_and_read_from_its_joined_file(tmp_path, data_st
     assert data_store == [(CMIP6_DATASET, cmip6_monthly_request(*TEMPERATURE))]
 
 
+def test_a_run_the_loader_does_not_read_is_refused_before_any_request(tmp_path, data_store):
+    with pytest.raises(ValueError, match="experiment is one of"):
+        load_cmip6_monthly("near_surface_air_temperature", "access_cm2", "ssp4_3_4", tmp_path)
+
+    assert data_store == []
+
+
 def test_force_reload_requests_the_run_again(tmp_path, data_store):
     load_cmip6_monthly(*TEMPERATURE, tmp_path)
     load_cmip6_monthly(*TEMPERATURE, tmp_path, force_reload=True)
