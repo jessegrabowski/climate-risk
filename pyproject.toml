@@ -21,6 +21,7 @@ dependencies = [
     "pandas>=3.0,<4",
     "xarray>=2026.7,<2027",
     "h5netcdf>=1.6,<2",
+    "cftime>=1.6,<2",
     "openpyxl>=3.1,<4",
     "xlrd>=2.0,<3",
     "fastexcel>=0.20,<1",
@@ -97,6 +98,7 @@ scipy = ">=1.18,<2"
 pandas = ">=3.0,<4"
 xarray = ">=2026.7,<2027"
 h5netcdf = ">=1.6,<2"
+cftime = ">=1.6,<2"
 openpyxl = ">=3.1,<4"
 xlrd = ">=2.0,<3"
 geopandas = ">=1.1,<2"

@@ -225,6 +225,11 @@ the loader's directory in the cache. A year already there needs no key.
        reanalysis, on a 0.1 degree grid from 1950, one request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.era5_land.load_era5_land_monthly`
+   * - CMIP6 extreme precipitation index
+     - Yearly largest five-day precipitation total (Rx5day) from one CMIP6 climate model, for the historical run
+       or a scenario, on the model's own grid. One request per model, experiment, member, period and version.
+     - CMIP6 indicators dataset licence (CICERO)
+     - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
 
 A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
 December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the
@@ -248,8 +253,10 @@ Setting up access takes four steps, once per machine and once per dataset for th
    https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download,
    for ERA5 daily statistics
    https://cds.climate.copernicus.eu/datasets/derived-era5-single-levels-daily-statistics?tab=download,
-   and for ERA5-Land monthly means
-   https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means?tab=download.
+   for ERA5-Land monthly means
+   https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means?tab=download,
+   and for the CMIP6 extreme precipitation index
+   https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
