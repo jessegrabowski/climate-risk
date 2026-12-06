@@ -11,6 +11,8 @@ from climate_risk.data.era5_land import (
     transform_era5_land_months,
 )
 
+UNITS = {"swvl1": "m**3 m**-3", "t2m": "K", "tp": "m", "pev": "m"}
+
 
 def year_file() -> xr.Dataset:
     """A year's file as published: SI units along ``valid_time``, longitudes from 0 to 360, the sea missing."""
@@ -26,7 +28,10 @@ def year_file() -> xr.Dataset:
     for field in fields.values():
         field[:, 1, 1] = np.nan
     return xr.Dataset(
-        {name: (("valid_time", "latitude", "longitude"), field) for name, field in fields.items()},
+        {
+            name: (("valid_time", "latitude", "longitude"), field, {"units": UNITS[name]})
+            for name, field in fields.items()
+        },
         coords={
             "valid_time": pd.date_range("2005-01-01", periods=12, freq="MS"),
             "latitude": [31.0, 30.9],
@@ -75,6 +80,7 @@ def test_the_files_names_values_and_units_pass_through_on_longitudes_from_minus_
 
     assert list(months.data_vars) == ["swvl1", "t2m", "tp", "pev"]
     assert set(months.coords) == {"valid_time", "latitude", "longitude", "expver", "number"}
+    assert {name: months[name].attrs["units"] for name in months.data_vars} == UNITS
     assert months["longitude"].to_numpy().tolist() == [-180.0, -90.0, 0.0]
     cell = months.isel(latitude=0, longitude=1)
     assert cell["t2m"].to_numpy() == pytest.approx(300.0)
