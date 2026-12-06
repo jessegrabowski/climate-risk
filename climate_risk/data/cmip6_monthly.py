@@ -113,8 +113,9 @@ def load_cmip6_monthly(
     The run is requested from the Copernicus Climate Data Store into ``cmip6_monthly/`` under ``cache_dir``, which
     needs a key in ``~/.cdsapirc`` and the dataset's license accepted on its page. The joined series is stored beside
     the archive, and a changed request needs ``force_reload=True`` because the archive is reused. The historical run of
-    air temperature from ``access_cm2`` is a download of about 150 MB. The field is global on the model's own grid, and
-    the values are read from the file as they are used, so select the years and region before loading.
+    air temperature from ``access_cm2`` is a download of about 150 MB and about 220 MB in memory. The field is global
+    on the model's own grid. The first call holds it in memory, and a later call reads the values from the stored
+    series as they are used, so select the years and region before loading.
 
     Parameters
     ----------
