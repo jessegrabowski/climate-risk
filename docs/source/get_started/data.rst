@@ -220,10 +220,16 @@ the loader's directory in the cache. A year already there needs no key.
        request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.era5.load_era5_precipitation`
+   * - ERA5-Land monthly means
+     - Soil moisture, 2 m temperature, precipitation and potential evaporation from the ECMWF land
+       reanalysis, on a 0.1 degree grid from 1950, one request per year.
+     - CC BY 4.0
+     - :func:`~climate_risk.data.era5_land.load_era5_land_monthly`
 
 A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
-December 2026 took 12 and 27 seconds from request to file. A year the Data Store takes longer to
-prepare waits in its queue.
+December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the
+globe is about 210 MB, and 2005, requested in December 2026, took 81 seconds. A year the Data Store
+takes longer to prepare waits in its queue.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
@@ -240,8 +246,10 @@ Setting up access takes four steps, once per machine and once per dataset for th
 4. Accept the dataset's license on the Download tab of its page, at the bottom under the terms of
    use. For GTSM that is
    https://cds.climate.copernicus.eu/datasets/sis-water-level-change-timeseries-cmip6?tab=download,
-   and for ERA5 daily statistics
-   https://cds.climate.copernicus.eu/datasets/derived-era5-single-levels-daily-statistics?tab=download.
+   for ERA5 daily statistics
+   https://cds.climate.copernicus.eu/datasets/derived-era5-single-levels-daily-statistics?tab=download,
+   and for ERA5-Land monthly means
+   https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
