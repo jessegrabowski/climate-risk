@@ -203,9 +203,10 @@ country's events for the first time therefore takes as long as it takes.
 Services that need a key
 ------------------------
 
-The Copernicus Climate Data Store serves its datasets to registered users only. A loader requests
-what it needs through :func:`~climate_risk.data.copernicus.retrieve`, which stores the answer under
-the loader's directory in the cache. A year already there needs no key.
+The Copernicus Climate Data Store serves its datasets to registered users only, and so does the
+Early Warning Data Store, which serves the flood datasets such as GloFAS with the same key. A loader
+requests what it needs through :func:`~climate_risk.data.copernicus.retrieve`, which stores the
+answer under the loader's directory in the cache. A year already there needs no key.
 
 .. list-table::
    :header-rows: 1
@@ -283,9 +284,9 @@ Setting up access takes four steps, once per machine and once per dataset for th
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 
-Without a key, the loader raises with these steps. Without the license, the Data Store refuses the
-request with a link to the page where it is accepted. Requests queue on the Data Store, so a year it
-has not served recently can wait there for minutes.
+Without a key, the loader raises with these steps. Without the license, the store refuses the
+request with a link to the page where it is accepted. Requests queue on each store, so a year it has
+not served recently can wait there for minutes.
 
 Shipped with the package
 ------------------------

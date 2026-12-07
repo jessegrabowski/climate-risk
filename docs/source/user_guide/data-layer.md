@@ -31,9 +31,10 @@ path the file is missing from. The four licensed sources are listed in the getti
 
 `ApiSource` is for a service answering a query rather than serving a file. It has neither a
 `filename` nor anything to fetch, so it carries only the documented entry point and the terms.
-The Copernicus Climate Data Store answers a request with a file, which
-`climate_risk.data.copernicus.retrieve` stores under the loader's directory in the cache. It needs
-an API key in `~/.cdsapirc` and the dataset's license accepted on its page.
+The Copernicus Climate Data Store, and the Early Warning Data Store that serves the flood datasets,
+answer a request with a file, which `climate_risk.data.copernicus.retrieve` stores under the
+loader's directory in the cache. It needs an API key in `~/.cdsapirc`, the same for both stores, and
+the dataset's license accepted on its page.
 
 `VendoredSource` is for a file that ships inside the package. It carries a `homepage` rather than a
 `url`, and its `path()` takes no cache directory, because the file is read from
