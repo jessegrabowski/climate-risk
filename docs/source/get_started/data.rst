@@ -230,17 +230,18 @@ the loader's directory in the cache. A year already there needs no key.
        or a scenario, on the model's own grid. One request per model, experiment, member, period and version.
      - CMIP6 indicators dataset licence (CICERO)
      - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
-   * - CMIP6 monthly air temperature
-     - Monthly mean near-surface air temperature from one CMIP6 climate model, for the historical run or a scenario,
-       on the model's own grid. One request per variable, model and experiment, for the whole run.
+   * - CMIP6 monthly data
+     - Monthly mean near-surface air temperature or precipitation from one CMIP6 climate model, for the historical run
+       or a scenario, on the model's own grid. One request per variable, model and experiment, for the whole run.
      - CMIP6 - Data Access - Terms of Use
      - :func:`~climate_risk.data.cmip6_monthly.load_cmip6_monthly`
 
 A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
 December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the
-globe is about 210 MB, and 2005, requested in December 2026, took 81 seconds. The historical run of
-ACCESS-CM2's monthly air temperature, 1850 to 2014, is about 150 MB and took 80 seconds. A request the Data Store
-takes longer to prepare waits in its queue.
+globe is about 210 MB, and 2005, requested in December 2026, took 81 seconds. The historical runs of
+ACCESS-CM2, 1850 to 2014, are about 150 MB for monthly air temperature and 200 MB for monthly
+precipitation, and took 80 and 85 seconds. A request the Data Store takes longer to prepare waits in
+its queue.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
 
