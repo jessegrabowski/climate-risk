@@ -230,10 +230,16 @@ the loader's directory in the cache. A year already there needs no key.
        or a scenario, on the model's own grid. One request per model, experiment, member, period and version.
      - CMIP6 indicators dataset licence (CICERO)
      - :func:`~climate_risk.data.cmip6_rx5day.load_cmip6_rx5day`
+   * - CMIP6 monthly air temperature
+     - Monthly mean near-surface air temperature from one CMIP6 climate model, for the historical run or a scenario,
+       on the model's own grid. One request per variable, model and experiment, for the whole run.
+     - CMIP6 - Data Access - Terms of Use
+     - :func:`~climate_risk.data.cmip6_monthly.load_cmip6_monthly`
 
 A year of ERA5 daily precipitation for the globe is a download of about 630 MB. Two years requested in
 December 2026 took 12 and 27 seconds from request to file. A year of ERA5-Land monthly means for the
-globe is about 210 MB, and 2005, requested in December 2026, took 81 seconds. A year the Data Store
+globe is about 210 MB, and 2005, requested in December 2026, took 81 seconds. The historical run of
+ACCESS-CM2's monthly air temperature, 1850 to 2014, is about 150 MB and took 80 seconds. A request the Data Store
 takes longer to prepare waits in its queue.
 
 Setting up access takes four steps, once per machine and once per dataset for the license:
@@ -255,8 +261,10 @@ Setting up access takes four steps, once per machine and once per dataset for th
    https://cds.climate.copernicus.eu/datasets/derived-era5-single-levels-daily-statistics?tab=download,
    for ERA5-Land monthly means
    https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means?tab=download,
-   and for the CMIP6 extreme precipitation index
-   https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download.
+   for the CMIP6 extreme precipitation index
+   https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download,
+   and for the CMIP6 monthly data
+   https://cds.climate.copernicus.eu/datasets/projections-cmip6?tab=download.
    The form above it builds a request by hand, and the loader sends its own, so nothing on it needs
    filling in.
 

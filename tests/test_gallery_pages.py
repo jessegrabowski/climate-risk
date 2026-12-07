@@ -11,6 +11,7 @@ import pytest
 
 from climate_risk.data.adt_hursat import ADT_HURSAT_STORMS
 from climate_risk.data.chirps import pentad_source
+from climate_risk.data.cmip6_monthly import CMIP6_MONTHLY
 from climate_risk.data.cmip6_rx5day import CMIP6_RX5DAY
 from climate_risk.data.co2 import CO2
 from climate_risk.data.era5 import ERA5_PRECIPITATION
@@ -41,6 +42,7 @@ GALLERY = Path(__file__).resolve().parents[1] / "examples"
 # declaration type.
 DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "climate/co2": CO2,
+    "climate/cmip6_temperature": CMIP6_MONTHLY,
     "climate/ocean_heat": OCEAN_HEAT,
     "climate/hadcrut": HADCRUT,
     "climate/hadcrut_global": HADCRUT_GLOBAL_MONTHLY,

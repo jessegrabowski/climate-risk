@@ -11,6 +11,7 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 import polars as pl
+import xarray as xr
 
 from climate_risk.utils import _log_maybe
 
@@ -78,6 +79,18 @@ def geo_parquet() -> CacheFormat[gpd.GeoDataFrame]:
         suffix=".parquet",
         read=gpd.read_parquet,
         write=lambda frame, path: frame.to_parquet(path),
+        atomic=True,
+    )
+
+
+def netcdf_cftime_array() -> CacheFormat[xr.DataArray]:
+    """A netCDF round-trip for one array. It is read back lazily, with its times as ``cftime`` dates."""
+    return CacheFormat(
+        suffix=".nc",
+        read=lambda path: xr.open_dataarray(
+            path, engine="h5netcdf", decode_times=xr.coders.CFDatetimeCoder(use_cftime=True)
+        ),
+        write=lambda array, path: array.to_netcdf(path, engine="h5netcdf"),
         atomic=True,
     )
 
