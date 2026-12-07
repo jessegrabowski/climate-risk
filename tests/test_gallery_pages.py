@@ -30,6 +30,7 @@ from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.pwt import PWT
 from climate_risk.data.roni import RONI
 from climate_risk.data.source import ApiSource, DataSource, ManualSource, VendoredSource
+from climate_risk.data.ssp import SSP_BASIC_ELEMENTS
 from climate_risk.data.usgs import COMCAT_LARGE_SHALLOW
 from climate_risk.data.world_bank import WORLD_BANK
 from climate_risk.data_functions.emdat_processing import EMDAT
@@ -63,6 +64,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "economic/world_bank": WORLD_BANK,
     "economic/fred": FRED,
     "economic/pwt": PWT,
+    "economic/ssp": SSP_BASIC_ELEMENTS,
     "geospatial/gadm": GADM,
     "geospatial/ghsl": population_source(2020),
     "geospatial/geonames": country_dump("KH"),
