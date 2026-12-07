@@ -20,6 +20,7 @@ from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.rbi import BALANCE_OF_PAYMENTS, CONSUMER_PRICES, FOREIGN_TRADE, QUARTERLY_GDP
 from climate_risk.data.roni import RONI
 from climate_risk.data.source import DataSource, ManualSource, ShapefileArchive, VendoredSource
+from climate_risk.data.ssp import SSP_BASIC_ELEMENTS
 from climate_risk.data.usgs import COMCAT_LARGE_SHALLOW
 from climate_risk.data_functions.emdat_processing import EMDAT
 from climate_risk.data_functions.rivers_data_loader import RIVERS
@@ -214,6 +215,7 @@ SOURCES = (
         "IBTRACS": IBTRACS,
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
+        "SSP_BASIC_ELEMENTS": SSP_BASIC_ELEMENTS,
         "CHIRPS_PENTADS": pentad_source(2005),
         "ADT_HURSAT_STORMS": ADT_HURSAT_STORMS,
         # Every storm file shares one URL pattern, so one stands for all of them.
