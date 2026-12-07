@@ -15,7 +15,7 @@ GLOFAS = ApiSource(
     url=f"{FLOOD_DATA_STORE}/datasets/{GLOFAS_DATASET}",
     license="CEMS-FLOODS datasets licence",
     citation=(
-        "Joint Research Center, Copernicus Emergency Management Service (2019). River discharge and related historical "
+        "Joint Research Centre, Copernicus Emergency Management Service (2019). River discharge and related historical "
         "data from the Global Flood Awareness System. Early Warning Data Store (EWDS). "
         "https://doi.org/10.24381/cds.a4fdd6b9"
     ),
