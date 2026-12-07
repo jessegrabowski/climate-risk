@@ -78,7 +78,8 @@ def load_glofas_discharge(year: int, cache_dir: Path, *, force_reload: bool = Fa
     The year is requested from the Copernicus flood data store into ``glofas/`` under ``cache_dir``, which needs a key
     in ``~/.cdsapirc`` and the dataset's license accepted on its page. The key is the same as for the Climate Data
     Store, and the license is accepted separately. A year is a download of about 2.5 GB and 32 GB in memory. The values
-    are read from the file as they are used, so select a region before loading.
+    are read from the file as they are used, so select a region before loading. A year the store is still publishing is
+    stored as it was answered, so request it again with ``force_reload=True`` once the year is complete.
 
     Parameters
     ----------
