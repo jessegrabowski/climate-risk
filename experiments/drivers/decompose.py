@@ -57,9 +57,16 @@ def shapley(values: dict[frozenset, float]) -> dict[str, float]:
     return out
 
 
-def main(iso: str) -> None:
+def main(iso: str, series: str = "damage") -> None:
+    """``series`` damage (dollars) or deaths / affected (people; affected also scales with population, the direct term)."""
     OUT.mkdir(parents=True, exist_ok=True)
     c = curves.Curves([iso], spec="v2")
+    if series != "damage":
+        sys.path.insert(0, str(HERE.parent / "people"))
+        import india as people
+
+        c.damage = people.PeopleDamage(series, c.panel)
+    direct = series == "affected"
     _, base, _ = c.observed(iso)
     rows = []
     for year in YEARS:
@@ -73,13 +80,13 @@ def main(iso: str) -> None:
                 for k in range(len(DRIVERS) + 1):
                     for subset in itertools.combinations(DRIVERS, k):
                         on = {d: d in subset for d in DRIVERS}
-                        lv = curves.country_levels(c.damage(iso, build(base, warm, pop, inc, on)), ) if metric == "100-year" else None
+                        lv = curves.country_levels(c.damage(iso, build(base, warm, pop, inc, on))) if metric == "100-year" else None
                         if metric == "EAL":
                             parts = c.damage(iso, build(base, warm, pop, inc, on))
                             value = float((parts["p"] * curves.tail.expected_size(parts)).mean())
                         else:
                             value = lv["once_in_100"]["predictive"]
-                        values[frozenset(subset)] = math.log(value)
+                        values[frozenset(subset)] = math.log(value) + (math.log(pop) if direct and on["population"] else 0.0)
                 effect = shapley(values)
                 total = values[frozenset(DRIVERS)] - values[frozenset()]
                 rows.append({"iso": iso, "year": year, "ssp": ssp, "metric": metric, "population_growth": pop, "income_growth": inc,
@@ -88,8 +95,9 @@ def main(iso: str) -> None:
                             | {f"{d}_ratio": math.exp(effect[d]) for d in DRIVERS}
                             | {f"{d}_share": effect[d] / total for d in DRIVERS})
                 print({k: round(v, 3) if isinstance(v, float) else v for k, v in rows[-1].items()}, flush=True)
-    pl.DataFrame(rows).write_csv(OUT / f"{iso.lower()}-drivers.csv", float_precision=4)
+    name = f"{iso.lower()}-drivers.csv" if series == "damage" else f"{iso.lower()}-{series}-drivers.csv"
+    pl.DataFrame(rows).write_csv(OUT / name, float_precision=4)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], *sys.argv[2:])
