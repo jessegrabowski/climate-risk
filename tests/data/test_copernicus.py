@@ -49,6 +49,21 @@ def test_force_requests_again(tmp_path, data_store):
     assert target.read_text() == "2005"
 
 
+def test_the_setup_steps_point_to_the_license_page_on_the_store_that_serves_the_dataset(
+    tmp_path, data_store, monkeypatch
+):
+    monkeypatch.delenv("CDSAPI_KEY")
+    monkeypatch.setenv("CDSAPI_RC", str(tmp_path / ".cdsapirc"))
+
+    with pytest.raises(
+        FileNotFoundError, match=r"ewds\.climate\.copernicus\.eu/datasets/flood\?tab=download"
+    ) as raised:
+        copernicus.retrieve("flood", {}, tmp_path / "a.nc", data_store=copernicus.FLOOD_DATA_STORE)
+
+    # The key is the Climate Data Store's whichever store serves the dataset, so that is the url the steps write.
+    assert "url: https://cds.climate.copernicus.eu/api" in str(raised.value)
+
+
 def test_a_failed_request_leaves_no_target(tmp_path, data_store):
     """A target that exists is a cache hit, so a failed request must never leave one behind."""
     target = tmp_path / "2005.zip"
@@ -80,8 +95,9 @@ def test_a_cached_answer_needs_no_key(tmp_path, data_store, monkeypatch):
     assert copernicus.retrieve("gtsm", {"year": "2005"}, target) == target
 
 
+@pytest.mark.parametrize("data_store", [copernicus.DATA_STORE, copernicus.FLOOD_DATA_STORE])
 @pytest.mark.parametrize("configured_by", ["key in the environment", "rc file naming another store"])
-def test_every_request_goes_to_the_climate_data_store(tmp_path, monkeypatch, configured_by):
+def test_every_request_goes_to_the_store_it_names(tmp_path, monkeypatch, configured_by, data_store):
     """cdsapi takes its url from CDSAPI_URL or the rc file, and raises when neither names one."""
     servers = []
 
@@ -103,6 +119,6 @@ def test_every_request_goes_to_the_climate_data_store(tmp_path, monkeypatch, con
     else:
         rc_file.write_text("url: https://another-store.example/api\nkey: a key\n")
 
-    copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip")
+    copernicus.retrieve("gtsm", {"year": "2005"}, tmp_path / "2005.zip", data_store=data_store)
 
-    assert servers == [f"{copernicus.DATA_STORE}/api"]
+    assert servers == [f"{data_store}/api"]
