@@ -139,7 +139,8 @@ def load_cmip6_monthly(
 
     Examples
     --------
-    Load a run, take ten years of it and total each month in mm, which a kilogram of water per square meter is:
+    Load a run, take ten years of it and total each month in mm, since a kilogram of water per square meter is a
+    millimeter of depth:
 
     .. code-block:: python
 
