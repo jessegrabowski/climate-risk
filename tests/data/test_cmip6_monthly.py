@@ -171,6 +171,7 @@ def test_precipitation_is_requested_whole_and_keeps_its_published_name_and_units
 
     assert precipitation.name == "pr"
     assert precipitation.attrs["units"] == "kg m-2 s-1"
+    assert precipitation.isel(time=3).sel(lat=-10.0, lon=-90.0).item() == 123.0
     assert data_store == [
         (
             CMIP6_DATASET,
