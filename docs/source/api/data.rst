@@ -19,6 +19,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     :toctree: generated/
 
     ~ssp.load_ssp_paths
+    ~harveststat.load_harveststat
     ~co2.load_co2_data
     ~ocean_heat.load_ocean_heat_data
     ~hadcrut.load_hadcrut_data
@@ -113,6 +114,7 @@ returns the frame the loader caches.
     ~weo.transform_government_debt
     ~pwt.transform_pwt
     ~ssp.transform_ssp_paths
+    ~harveststat.transform_harveststat
     ~rbi.transform_quarterly_gdp
     ~rbi.transform_current_account
     ~rbi.transform_all_india_cpi
