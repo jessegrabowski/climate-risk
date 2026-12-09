@@ -95,6 +95,11 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
        socioeconomic pathways, to 2100.
      - IIASA license adapted from CC BY 4.0. Reproducing a substantial portion is prohibited.
      - :func:`~climate_risk.data.ssp.load_ssp_paths`
+   * - Copernicus DEM
+     - The Copernicus digital surface model, heights of the ground with its buildings and trees, as one-degree tiles
+       at 1 arc second (GLO-30) or 3 arc seconds (GLO-90), from the open AWS buckets.
+     - Copernicus DEM licence, free and open with a required notice
+     - :func:`~climate_risk.data.copernicus_dem.load_dem_tile`
    * - NOAA CO2
      - Annual mean atmospheric CO2 at Mauna Loa.
      - Public domain

@@ -9,6 +9,7 @@ from climate_risk.config.schema import CountryConfig
 from climate_risk.data.adt_hursat import ADT_HURSAT_STORMS, storm_source
 from climate_risk.data.chirps import pentad_source
 from climate_risk.data.co2 import CO2
+from climate_risk.data.copernicus_dem import tile_list_source, tile_source
 from climate_risk.data.fetch import USER_AGENT
 from climate_risk.data.forcing import FORCING_TABLES, forcing_source
 from climate_risk.data.gadm import GADM
@@ -216,6 +217,10 @@ SOURCES = (
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
         "SSP_BASIC_ELEMENTS": SSP_BASIC_ELEMENTS,
+        # Every tile shares one URL pattern per bucket, so one stands for each instance.
+        "COPERNICUS_DEM_GLO_30_TILE": tile_source("GLO-30", 17, 102),
+        "COPERNICUS_DEM_GLO_90_TILE": tile_source("GLO-90", 17, 102),
+        "COPERNICUS_DEM_GLO_30_TILE_LIST": tile_list_source("GLO-30"),
         "CHIRPS_PENTADS": pentad_source(2005),
         "ADT_HURSAT_STORMS": ADT_HURSAT_STORMS,
         # Every storm file shares one URL pattern, so one stands for all of them.
