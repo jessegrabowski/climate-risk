@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from climate_risk.data.adt_hursat import ADT_HURSAT_STORMS
+from climate_risk.data.ar6_sea_level import AR6_SEA_LEVEL
 from climate_risk.data.chirps import pentad_source
 from climate_risk.data.cmip6_monthly import CMIP6_MONTHLY
 from climate_risk.data.cmip6_rx5day import CMIP6_RX5DAY
@@ -67,6 +68,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "economic/fred": FRED,
     "economic/pwt": PWT,
     "economic/ssp": SSP_BASIC_ELEMENTS,
+    "climate/ar6_sea_level": AR6_SEA_LEVEL,
     "geospatial/gadm": GADM,
     "geospatial/ghsl": population_source(2020),
     "geospatial/geonames": country_dump("KH"),
