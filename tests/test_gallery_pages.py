@@ -16,6 +16,7 @@ from climate_risk.data.cmip6_rx5day import CMIP6_RX5DAY
 from climate_risk.data.co2 import CO2
 from climate_risk.data.era5 import ERA5_PRECIPITATION
 from climate_risk.data.era5_land import ERA5_LAND
+from climate_risk.data.faostat import faostat_source
 from climate_risk.data.fred import FRED
 from climate_risk.data.gadm import GADM
 from climate_risk.data.geo_disasters import GEO_DISASTERS
@@ -67,6 +68,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "economic/fred": FRED,
     "economic/pwt": PWT,
     "economic/ssp": SSP_BASIC_ELEMENTS,
+    "economic/faostat": faostat_source("value_of_production"),
     "geospatial/gadm": GADM,
     "geospatial/ghsl": population_source(2020),
     "geospatial/geonames": country_dump("KH"),
