@@ -95,6 +95,11 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
        socioeconomic pathways, to 2100.
      - IIASA license adapted from CC BY 4.0. Reproducing a substantial portion is prohibited.
      - :func:`~climate_risk.data.ssp.load_ssp_paths`
+   * - HarvestStat Africa 1.2
+     - Harmonized subnational crop area, production and yield for 33 countries of sub-Saharan Africa, by
+       FEWS NET unit, product, season and harvest year.
+     - CC0 1.0
+     - :func:`~climate_risk.data.harveststat.load_harveststat`
    * - NOAA CO2
      - Annual mean atmospheric CO2 at Mauna Loa.
      - Public domain

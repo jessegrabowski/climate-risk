@@ -15,6 +15,7 @@ from climate_risk.data.gadm import GADM
 from climate_risk.data.geonames import COUNTRY_INFO, country_dump
 from climate_risk.data.gpcc import FULL_DATA, MONITORING
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
+from climate_risk.data.harveststat import HARVESTSTAT
 from climate_risk.data.ibtracs import IBTRACS
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.rbi import BALANCE_OF_PAYMENTS, CONSUMER_PRICES, FOREIGN_TRADE, QUARTERLY_GDP
@@ -216,6 +217,7 @@ SOURCES = (
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
         "SSP_BASIC_ELEMENTS": SSP_BASIC_ELEMENTS,
+        "HARVESTSTAT": HARVESTSTAT,
         "CHIRPS_PENTADS": pentad_source(2005),
         "ADT_HURSAT_STORMS": ADT_HURSAT_STORMS,
         # Every storm file shares one URL pattern, so one stands for all of them.
