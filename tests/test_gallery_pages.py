@@ -27,6 +27,7 @@ from climate_risk.data.gtsm import GTSM_SURGE
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
 from climate_risk.data.ibtracs import IBTRACS
 from climate_risk.data.ipcc import IPCC
+from climate_risk.data.lecz import LECZ
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.pwt import PWT
 from climate_risk.data.roni import RONI
@@ -67,6 +68,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "economic/fred": FRED,
     "economic/pwt": PWT,
     "economic/ssp": SSP_BASIC_ELEMENTS,
+    "geospatial/lecz": LECZ,
     "geospatial/gadm": GADM,
     "geospatial/ghsl": population_source(2020),
     "geospatial/geonames": country_dump("KH"),

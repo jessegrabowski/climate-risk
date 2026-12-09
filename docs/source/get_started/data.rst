@@ -37,6 +37,12 @@ placed at.
        or service, require prior written permission.
      - ``<cache_dir>/gadm/gadm_410.gpkg``
      - :func:`~climate_risk.data.gadm.load_admin_units`
+   * - CIESIN LECZ v3
+     - Population and land area in the 0-5 m and 6-10 m low elevation coastal zones of every country, 1990,
+       2000 and 2015, on four elevation models and four population grids.
+     - CC BY 4.0. Downloading needs a free NASA Earthdata login, so it is placed by hand.
+     - ``<cache_dir>/lecz/lecz-urban-rural-population-land-area-estimates-v3-xlsm.zip``
+     - :func:`~climate_risk.data.lecz.load_lecz`
    * - Geo-Disasters
      - Geocoded EM-DAT footprints, 1990-2023, on GAUL 2015 geometries.
      - Geometries are (c) FAO 2015 under the GAUL 2015 Data License, non-commercial with
@@ -61,6 +67,8 @@ Where to obtain each:
   ``xlsx``.
 - GADM: https://gadm.org/download_world.html, the "Geopackage" download of version 4.1.
 - Geo-Disasters: https://doi.org/10.5281/zenodo.15487667.
+- LECZ v3: https://www.earthdata.nasa.gov/data/catalog/sedac-ciesin-sedac-lecz-urplaev3-3.00, after signing in
+  to NASA Earthdata, the "xlsm" zip, unchanged.
 - Penn World Table: https://www.rug.nl/ggdc/productivity/pwt/, version 10.0.
 - RBI: https://data.rbi.org.in/, the four workbooks exported to ``xlsx`` and placed in
   ``<cache_dir>/rbi/`` under exactly these names, the space before ``.xlsx`` in the third included:

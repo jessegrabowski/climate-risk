@@ -16,6 +16,7 @@ from climate_risk.data.geonames import COUNTRY_INFO, country_dump
 from climate_risk.data.gpcc import FULL_DATA, MONITORING
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
 from climate_risk.data.ibtracs import IBTRACS
+from climate_risk.data.lecz import LECZ
 from climate_risk.data.ocean_heat import OCEAN_HEAT
 from climate_risk.data.rbi import BALANCE_OF_PAYMENTS, CONSUMER_PRICES, FOREIGN_TRADE, QUARTERLY_GDP
 from climate_risk.data.roni import RONI
@@ -128,6 +129,7 @@ def test_a_malformed_sha256_is_rejected(digest):
 MANUAL_SOURCES = {
     "EMDAT": EMDAT,
     "GADM": GADM,
+    "LECZ": LECZ,
     "RBI_QUARTERLY_GDP": QUARTERLY_GDP,
     "RBI_BALANCE_OF_PAYMENTS": BALANCE_OF_PAYMENTS,
     "RBI_CONSUMER_PRICES": CONSUMER_PRICES,
