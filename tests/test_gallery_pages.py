@@ -25,6 +25,7 @@ from climate_risk.data.glofas import GLOFAS
 from climate_risk.data.gpcc import FULL_DATA
 from climate_risk.data.gtsm import GTSM_SURGE
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
+from climate_risk.data.harveststat import HARVESTSTAT
 from climate_risk.data.ibtracs import IBTRACS
 from climate_risk.data.ipcc import IPCC
 from climate_risk.data.ocean_heat import OCEAN_HEAT
@@ -67,6 +68,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "economic/fred": FRED,
     "economic/pwt": PWT,
     "economic/ssp": SSP_BASIC_ELEMENTS,
+    "economic/harveststat": HARVESTSTAT,
     "geospatial/gadm": GADM,
     "geospatial/ghsl": population_source(2020),
     "geospatial/geonames": country_dump("KH"),
