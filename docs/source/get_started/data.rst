@@ -95,6 +95,11 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
        socioeconomic pathways, to 2100.
      - IIASA license adapted from CC BY 4.0. Reproducing a substantial portion is prohibited.
      - :func:`~climate_risk.data.ssp.load_ssp_paths`
+   * - Global Flood Database
+     - The area each of 913 large floods from 2000 to 2018 covered, mapped from MODIS at about 250 m, one file per
+       Dartmouth Flood Observatory event, from the publisher's Cloud Storage bucket.
+     - CC BY-NC 4.0, noncommercial use only
+     - :func:`~climate_risk.data.global_flood_database.load_gfd_event`
    * - NOAA CO2
      - Annual mean atmospheric CO2 at Mauna Loa.
      - Public domain

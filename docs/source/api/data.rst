@@ -37,6 +37,8 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
+    ~global_flood_database.load_gfd_event
+    ~global_flood_database.load_gfd_events
     ~world_bank.load_wb_data
     ~fred.load_fred_data
     ~bis.load_real_effective_exchange_rate
@@ -103,6 +105,8 @@ returns the frame the loader caches.
     ~cmip6_rx5day.transform_cmip6_rx5day
     ~cmip6_monthly.transform_cmip6_monthly
     ~glofas.transform_glofas_discharge
+    ~global_flood_database.transform_gfd_event
+    ~global_flood_database.transform_gfd_listing
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
@@ -278,6 +282,7 @@ Administrative units and event footprints
     ~ghsl.population_raster
     ~ibtracs.ibtracs_tracks
     ~chirps.pentad_source
+    ~global_flood_database.gfd_event_source
     ~adt_hursat.storm_source
     ~gtsm.gtsm_surge_request
     ~era5.era5_precipitation_request

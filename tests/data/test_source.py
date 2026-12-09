@@ -13,6 +13,8 @@ from climate_risk.data.fetch import USER_AGENT
 from climate_risk.data.forcing import FORCING_TABLES, forcing_source
 from climate_risk.data.gadm import GADM
 from climate_risk.data.geonames import COUNTRY_INFO, country_dump
+from climate_risk.data.global_flood_database import LISTING as GFD_LISTING
+from climate_risk.data.global_flood_database import gfd_event_source
 from climate_risk.data.gpcc import FULL_DATA, MONITORING
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
 from climate_risk.data.ibtracs import IBTRACS
@@ -216,6 +218,9 @@ SOURCES = (
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
         "SSP_BASIC_ELEMENTS": SSP_BASIC_ELEMENTS,
+        "GFD_LISTING": GFD_LISTING,
+        # Every event shares one URL pattern, so one stands for all of them.
+        "GFD_EVENT": gfd_event_source("DFO_1614_From_20000711_to_20000810.zip"),
         "CHIRPS_PENTADS": pentad_source(2005),
         "ADT_HURSAT_STORMS": ADT_HURSAT_STORMS,
         # Every storm file shares one URL pattern, so one stands for all of them.
