@@ -9,6 +9,7 @@ from climate_risk.config.schema import CountryConfig
 from climate_risk.data.adt_hursat import ADT_HURSAT_STORMS, storm_source
 from climate_risk.data.chirps import pentad_source
 from climate_risk.data.co2 import CO2
+from climate_risk.data.faostat import faostat_source
 from climate_risk.data.fetch import USER_AGENT
 from climate_risk.data.forcing import FORCING_TABLES, forcing_source
 from climate_risk.data.gadm import GADM
@@ -216,6 +217,8 @@ SOURCES = (
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
         "SSP_BASIC_ELEMENTS": SSP_BASIC_ELEMENTS,
+        # Every domain shares one URL pattern, so one stands for all of them.
+        "FAOSTAT_VALUE_OF_PRODUCTION": faostat_source("value_of_production"),
         "CHIRPS_PENTADS": pentad_source(2005),
         "ADT_HURSAT_STORMS": ADT_HURSAT_STORMS,
         # Every storm file shares one URL pattern, so one stands for all of them.
