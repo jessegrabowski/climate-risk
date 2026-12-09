@@ -231,6 +231,11 @@ answer under the loader's directory in the cache. A year already there needs no 
        reanalysis, on a 0.1 degree grid from 1950, one request per year.
      - CC BY 4.0
      - :func:`~climate_risk.data.era5_land.load_era5_land_monthly`
+   * - ERA5 monthly means
+     - Monthly mean precipitation or 2 m temperature from the ECMWF reanalysis, on a 0.25 degree grid
+       from 1940, one request per variable and year.
+     - CC BY 4.0
+     - :func:`~climate_risk.data.era5_monthly.load_era5_monthly`
    * - CMIP6 extreme precipitation index
      - Yearly largest five-day precipitation total (Rx5day) from one CMIP6 climate model, for the historical run
        or a scenario, on the model's own grid. One request per model, experiment, member, period and version.
@@ -275,6 +280,8 @@ Setting up access takes four steps, once per machine and once per dataset for th
    https://cds.climate.copernicus.eu/datasets/derived-era5-single-levels-daily-statistics?tab=download,
    for ERA5-Land monthly means
    https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means?tab=download,
+   for ERA5 monthly means
+   https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-monthly-means?tab=download,
    for the CMIP6 extreme precipitation index
    https://cds.climate.copernicus.eu/datasets/sis-extreme-indices-cmip6?tab=download,
    for the CMIP6 monthly data

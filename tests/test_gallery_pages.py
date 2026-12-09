@@ -16,6 +16,7 @@ from climate_risk.data.cmip6_rx5day import CMIP6_RX5DAY
 from climate_risk.data.co2 import CO2
 from climate_risk.data.era5 import ERA5_PRECIPITATION
 from climate_risk.data.era5_land import ERA5_LAND
+from climate_risk.data.era5_monthly import ERA5_MONTHLY
 from climate_risk.data.fred import FRED
 from climate_risk.data.gadm import GADM
 from climate_risk.data.geo_disasters import GEO_DISASTERS
@@ -60,6 +61,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "hazard/gtsm": GTSM_SURGE,
     "hazard/era5": ERA5_PRECIPITATION,
     "hazard/era5_land": ERA5_LAND,
+    "hazard/era5_monthly": ERA5_MONTHLY,
     "hazard/cmip6_rx5day": CMIP6_RX5DAY,
     "hazard/glofas": GLOFAS,
     "hazard/adt_hursat": ADT_HURSAT_STORMS,
