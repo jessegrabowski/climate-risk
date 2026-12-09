@@ -50,6 +50,8 @@ INDICATOR_NAMES = {
     "NY.GDP.PCAP.PP.KD": "gdp_per_cap_ppp",
     "SP.POP.TOTL": "population",
     "NY.GDP.MKTP.KD": "real_gdp_usd",
+    # Agriculture, forestry and fishing value added, the national-accounts output a drought moves.
+    "NV.AGR.TOTL.KD": "real_agriculture_va_usd",
     "AG.SRF.TOTL.K2": "surface_area_km2",
     # The national accounts, prices, rates and fiscal aggregates the small open economy model is
     # estimated on.
