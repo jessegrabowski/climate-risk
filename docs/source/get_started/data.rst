@@ -217,10 +217,10 @@ answer under the loader's directory in the cache. A year already there needs no 
      - license
      - Loader
    * - GTSM reanalysis
-     - Daily maximum storm surge from the Global Tide and Surge Model, forced with ERA5, 1950 to
-       2024, one request per year.
+     - Daily maximum storm surge residual or total still-water level from the Global Tide and Surge
+       Model, forced with ERA5, 1950 to 2024, one request per variable and year.
      - CC BY 4.0
-     - :func:`~climate_risk.data.gtsm.load_gtsm_surge`
+     - :func:`~climate_risk.data.gtsm.load_gtsm`
    * - ERA5 daily statistics
      - Daily precipitation totals from the ECMWF reanalysis, on a 0.25 degree grid from 1940, one
        request per year.
