@@ -34,6 +34,8 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~cmip6_rx5day.load_cmip6_rx5day
     ~cmip6_monthly.load_cmip6_monthly
     ~glofas.load_glofas_discharge
+    ~copernicus_dem.load_dem_tile
+    ~copernicus_dem.load_dem_tile_list
     ~gpcc.load_gpcc_data
     ~ipcc.process_ipcc_scenarios
     ~forcing.load_effective_radiative_forcing
@@ -103,6 +105,8 @@ returns the frame the loader caches.
     ~cmip6_rx5day.transform_cmip6_rx5day
     ~cmip6_monthly.transform_cmip6_monthly
     ~glofas.transform_glofas_discharge
+    ~copernicus_dem.transform_dem_tile
+    ~copernicus_dem.transform_tile_list
     ~gpcc.transform_gpcc
     ~ipcc.transform_ipcc
     ~world_bank.transform_world_bank
@@ -278,6 +282,9 @@ Administrative units and event footprints
     ~ghsl.population_raster
     ~ibtracs.ibtracs_tracks
     ~chirps.pentad_source
+    ~copernicus_dem.tile_source
+    ~copernicus_dem.tile_list_source
+    ~copernicus_dem.tile_name
     ~adt_hursat.storm_source
     ~gtsm.gtsm_surge_request
     ~era5.era5_precipitation_request

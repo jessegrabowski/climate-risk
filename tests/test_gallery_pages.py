@@ -14,6 +14,7 @@ from climate_risk.data.chirps import pentad_source
 from climate_risk.data.cmip6_monthly import CMIP6_MONTHLY
 from climate_risk.data.cmip6_rx5day import CMIP6_RX5DAY
 from climate_risk.data.co2 import CO2
+from climate_risk.data.copernicus_dem import tile_source
 from climate_risk.data.era5 import ERA5_PRECIPITATION
 from climate_risk.data.era5_land import ERA5_LAND
 from climate_risk.data.fred import FRED
@@ -67,6 +68,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "economic/fred": FRED,
     "economic/pwt": PWT,
     "economic/ssp": SSP_BASIC_ELEMENTS,
+    "geospatial/copernicus_dem": tile_source("GLO-30", 17, 102),
     "geospatial/gadm": GADM,
     "geospatial/ghsl": population_source(2020),
     "geospatial/geonames": country_dump("KH"),
