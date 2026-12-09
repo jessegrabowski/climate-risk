@@ -7,6 +7,7 @@ import requests
 from climate_risk.config.registry import CONFIG_ROOT, read_place
 from climate_risk.config.schema import CountryConfig
 from climate_risk.data.adt_hursat import ADT_HURSAT_STORMS, storm_source
+from climate_risk.data.ar6_sea_level import AR6_SEA_LEVEL
 from climate_risk.data.chirps import pentad_source
 from climate_risk.data.co2 import CO2
 from climate_risk.data.fetch import USER_AGENT
@@ -216,6 +217,7 @@ SOURCES = (
         "COMCAT_LARGE_SHALLOW": COMCAT_LARGE_SHALLOW,
         "RONI": RONI,
         "SSP_BASIC_ELEMENTS": SSP_BASIC_ELEMENTS,
+        "AR6_SEA_LEVEL": AR6_SEA_LEVEL,
         "CHIRPS_PENTADS": pentad_source(2005),
         "ADT_HURSAT_STORMS": ADT_HURSAT_STORMS,
         # Every storm file shares one URL pattern, so one stands for all of them.

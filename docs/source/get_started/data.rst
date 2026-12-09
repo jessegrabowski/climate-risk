@@ -95,6 +95,11 @@ These are declared as :class:`~climate_risk.data.source.DataSource` and fetched 
        socioeconomic pathways, to 2100.
      - IIASA license adapted from CC BY 4.0. Reproducing a substantial portion is prohibited.
      - :func:`~climate_risk.data.ssp.load_ssp_paths`
+   * - IPCC AR6 sea-level projections
+     - Regional relative sea-level change at tide gauges and on a 1 degree grid, 2020 to 2150 (2300 at low
+       confidence), by scenario, confidence level, component and quantile.
+     - CC BY 4.0
+     - :func:`~climate_risk.data.ar6_sea_level.load_ar6_sea_level`
    * - NOAA CO2
      - Annual mean atmospheric CO2 at Mauna Loa.
      - Public domain
