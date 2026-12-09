@@ -28,7 +28,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~ibtracs.load_ibtracs
     ~chirps.load_chirps_pentads
     ~adt_hursat.load_adt_hursat
-    ~gtsm.load_gtsm_surge
+    ~gtsm.load_gtsm
     ~era5.load_era5_precipitation
     ~era5_land.load_era5_land_monthly
     ~cmip6_rx5day.load_cmip6_rx5day
@@ -97,7 +97,7 @@ returns the frame the loader caches.
     ~chirps.transform_chirps_pentads
     ~adt_hursat.transform_storm_list
     ~adt_hursat.transform_adt_hursat_storm
-    ~gtsm.transform_surge_months
+    ~gtsm.transform_gtsm_months
     ~era5.transform_era5_precipitation
     ~era5_land.transform_era5_land_months
     ~cmip6_rx5day.transform_cmip6_rx5day
@@ -279,7 +279,7 @@ Administrative units and event footprints
     ~ibtracs.ibtracs_tracks
     ~chirps.pentad_source
     ~adt_hursat.storm_source
-    ~gtsm.gtsm_surge_request
+    ~gtsm.gtsm_request
     ~era5.era5_precipitation_request
     ~era5_land.era5_land_request
     ~cmip6_rx5day.cmip6_rx5day_request

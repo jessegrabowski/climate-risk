@@ -14,10 +14,13 @@ GTSM_DATASET = "sis-water-level-change-timeseries-cmip6"
 FIRST_YEAR = 1950
 LAST_YEAR = 2024
 
-# One archive per year, so the years get a directory of their own.
+# The names the dataset's form gives the variables, and the names the files use for them.
+SHORT_NAMES = {"storm_surge_residual": "surge", "total_water_level": "waterlevel"}
+
+# One archive per variable and year, so the archives get a directory of their own.
 FOLDER = "gtsm"
 
-GTSM_SURGE = ApiSource(
+GTSM = ApiSource(
     url=f"https://cds.climate.copernicus.eu/datasets/{GTSM_DATASET}",
     license="CC-BY 4.0",
     citation=(
@@ -29,12 +32,14 @@ GTSM_SURGE = ApiSource(
 )
 
 
-def gtsm_surge_request(year: int) -> dict[str, object]:
+def gtsm_request(variable: str, year: int) -> dict[str, object]:
     """
-    Build the request for one year of the ERA5-forced reanalysis's daily maximum surge residual.
+    Build the request for one year of the ERA5-forced reanalysis's daily maximum of one variable.
 
     Parameters
     ----------
+    variable : str
+        The variable's name as the dataset's form spells it, one of the keys of ``SHORT_NAMES``.
     year : int
         Calendar year, from ``FIRST_YEAR`` to ``LAST_YEAR``.
 
@@ -43,8 +48,11 @@ def gtsm_surge_request(year: int) -> dict[str, object]:
     request : dict
         The request in the dataset's own form keys, covering every month of ``year``.
     """
+    if variable not in SHORT_NAMES:
+        raise ValueError(f"The variable is one of {', '.join(SHORT_NAMES)}, not {variable!r}")
+
     return {
-        "variable": ["storm_surge_residual"],
+        "variable": [variable],
         "experiment": "reanalysis",
         "temporal_aggregation": "daily_maximum",
         "year": [str(year)],
@@ -53,36 +61,42 @@ def gtsm_surge_request(year: int) -> dict[str, object]:
     }
 
 
-def transform_surge_months(months: Iterable[xr.Dataset]) -> xr.DataArray:
+def transform_gtsm_months(months: Iterable[xr.Dataset], short_name: str) -> xr.DataArray:
     """
     Join one year's monthly files into one series per station.
 
     Parameters
     ----------
     months : iterable of Dataset
-        The monthly files of one archive, in any order, each holding ``surge`` along ``time`` and ``stations``.
+        The monthly files of one archive, in any order, each holding ``short_name`` along ``time`` and ``stations``.
+    short_name : str
+        The variable's name inside the files, ``surge`` or ``waterlevel``.
 
     Returns
     -------
-    surge : DataArray
-        Daily maximum surge residual in meters, along ``time`` and ``stations``, sorted by time.
-        ``station_x_coordinate`` and ``station_y_coordinate`` give each station's longitude and latitude.
+    level : DataArray
+        The daily maximum in meters, along ``time`` and ``stations``, sorted by time. ``surge`` is the residual left
+        when the tide is taken out. ``waterlevel`` is the total still-water level, tide, surge and mean sea level
+        together. ``station_x_coordinate`` and ``station_y_coordinate`` give each
+        station's longitude and latitude.
     """
     return xr.concat(
-        [month["surge"].load() for month in months], dim="time", coords="different", compat="equals", join="exact"
+        [month[short_name].load() for month in months], dim="time", coords="different", compat="equals", join="exact"
     ).sortby("time")
 
 
-def load_gtsm_surge(year: int, cache_dir: Path, *, force_reload: bool = False) -> xr.DataArray:
+def load_gtsm(variable: str, year: int, cache_dir: Path, *, force_reload: bool = False) -> xr.DataArray:
     """
-    Load one year of daily maximum storm surge at GTSM's output points, along the coasts and on an open-ocean grid.
+    Load one year of one daily maximum water level at GTSM's output points, along the coasts and on an open-ocean grid.
 
     The archive is requested from the Copernicus Climate Data Store into ``gtsm/`` under ``cache_dir``, which needs a
-    key in ``~/.cdsapirc`` and the dataset's license accepted on its page. The archive is read where it lies on every
-    call. A year of every station is too large to keep a second copy of.
+    key in ``~/.cdsapirc`` and the dataset's license accepted on its page. A year of one variable is about 20 MB. The
+    archive is read where it lies on every call.
 
     Parameters
     ----------
+    variable : str
+        ``"storm_surge_residual"`` or ``"total_water_level"``, as the dataset's form spells them.
     year : int
         Calendar year, from ``FIRST_YEAR`` to ``LAST_YEAR``.
     cache_dir : Path
@@ -92,31 +106,33 @@ def load_gtsm_surge(year: int, cache_dir: Path, *, force_reload: bool = False) -
 
     Returns
     -------
-    surge : DataArray
-        See :func:`transform_surge_months`.
+    level : DataArray
+        See :func:`transform_gtsm_months`.
 
     Examples
     --------
+    One year of the surge residual, then of the total water level:
+
     .. code-block:: python
 
         from pathlib import Path
 
-        from climate_risk.data.gtsm import load_gtsm_surge
+        from climate_risk.data.gtsm import load_gtsm
 
-        surge = load_gtsm_surge(2005, Path("data"))
+        surge = load_gtsm("storm_surge_residual", 2005, Path("data"))
+        water_level = load_gtsm("total_water_level", 2005, Path("data"))
     """
+    request = gtsm_request(variable=variable, year=year)
     if not FIRST_YEAR <= year <= LAST_YEAR:
         raise ValueError(f"GTSM's reanalysis covers {FIRST_YEAR} to {LAST_YEAR}, not {year}")
 
+    short_name = SHORT_NAMES[variable]
     archive = retrieve(
-        GTSM_DATASET,
-        gtsm_surge_request(year),
-        cache_dir / FOLDER / f"surge_daily_maximum_{year}.zip",
-        force=force_reload,
+        GTSM_DATASET, request, cache_dir / FOLDER / f"{short_name}_daily_maximum_{year}.zip", force=force_reload
     )
     with zipfile.ZipFile(archive) as members, contextlib.ExitStack() as opened:
         months = [
             opened.enter_context(xr.open_dataset(io.BytesIO(members.read(name)), engine="h5netcdf"))
             for name in sorted(members.namelist())
         ]
-        return transform_surge_months(months)
+        return transform_gtsm_months(months, short_name=short_name)

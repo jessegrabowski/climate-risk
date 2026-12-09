@@ -23,7 +23,7 @@ from climate_risk.data.geonames import country_dump
 from climate_risk.data.ghsl import population_source
 from climate_risk.data.glofas import GLOFAS
 from climate_risk.data.gpcc import FULL_DATA
-from climate_risk.data.gtsm import GTSM_SURGE
+from climate_risk.data.gtsm import GTSM
 from climate_risk.data.hadcrut import HADCRUT, HADCRUT_GLOBAL_MONTHLY
 from climate_risk.data.ibtracs import IBTRACS
 from climate_risk.data.ipcc import IPCC
@@ -57,7 +57,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "hazard/usgs": COMCAT_LARGE_SHALLOW,
     "hazard/ibtracs": IBTRACS,
     "hazard/chirps": pentad_source(2005),
-    "hazard/gtsm": GTSM_SURGE,
+    "hazard/gtsm": GTSM,
     "hazard/era5": ERA5_PRECIPITATION,
     "hazard/era5_land": ERA5_LAND,
     "hazard/cmip6_rx5day": CMIP6_RX5DAY,

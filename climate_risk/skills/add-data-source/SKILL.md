@@ -247,7 +247,7 @@ the transform in its assertion checks nothing.
 ### D1. List the new names in `docs/source/api/data.rst`
 
 The loader goes under "Loaders" and each transform under "Pure transforms". Each source function or
-request builder goes in the list beside `~gtsm.gtsm_surge_request`.
+request builder goes in the list beside `~gtsm.gtsm_request`.
 
 ### D2. Add a row to `docs/source/get_started/data.rst`
 
