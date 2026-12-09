@@ -31,6 +31,7 @@ These fetch on a cold cache, read from disk on a warm one, and re-fetch under ``
     ~gtsm.load_gtsm_surge
     ~era5.load_era5_precipitation
     ~era5_land.load_era5_land_monthly
+    ~era5_monthly.load_era5_monthly
     ~cmip6_rx5day.load_cmip6_rx5day
     ~cmip6_monthly.load_cmip6_monthly
     ~glofas.load_glofas_discharge
@@ -100,6 +101,7 @@ returns the frame the loader caches.
     ~gtsm.transform_surge_months
     ~era5.transform_era5_precipitation
     ~era5_land.transform_era5_land_months
+    ~era5_monthly.transform_era5_monthly
     ~cmip6_rx5day.transform_cmip6_rx5day
     ~cmip6_monthly.transform_cmip6_monthly
     ~glofas.transform_glofas_discharge
@@ -282,6 +284,7 @@ Administrative units and event footprints
     ~gtsm.gtsm_surge_request
     ~era5.era5_precipitation_request
     ~era5_land.era5_land_request
+    ~era5_monthly.era5_monthly_request
     ~cmip6_rx5day.cmip6_rx5day_request
     ~cmip6_monthly.cmip6_monthly_request
     ~glofas.glofas_request
