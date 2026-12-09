@@ -21,6 +21,7 @@ from climate_risk.data.gadm import GADM
 from climate_risk.data.geo_disasters import GEO_DISASTERS
 from climate_risk.data.geonames import country_dump
 from climate_risk.data.ghsl import population_source
+from climate_risk.data.global_flood_database import LISTING as GFD_LISTING
 from climate_risk.data.glofas import GLOFAS
 from climate_risk.data.gpcc import FULL_DATA
 from climate_risk.data.gtsm import GTSM_SURGE
@@ -67,6 +68,7 @@ DECLARED: dict[str, DataSource | VendoredSource | ApiSource | ManualSource] = {
     "economic/fred": FRED,
     "economic/pwt": PWT,
     "economic/ssp": SSP_BASIC_ELEMENTS,
+    "hazard/global_flood_database": GFD_LISTING,
     "geospatial/gadm": GADM,
     "geospatial/ghsl": population_source(2020),
     "geospatial/geonames": country_dump("KH"),
