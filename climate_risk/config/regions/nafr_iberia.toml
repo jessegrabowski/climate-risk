@@ -1,0 +1,6 @@
+key = "nafr_iberia"
+name = "Northern Africa and Iberia"
+
+# UN M49 "Northern Africa" (Morocco, Algeria, Tunisia, Libya, Egypt, Sudan; Western Sahara as GADM draws it, inside MAR or its own unit)
+# plus Spain and Portugal. Local file, not committed (10 Dec 2026).
+members = ["MAR", "DZA", "TUN", "LBY", "EGY", "SDN", "ESP", "PRT"]
