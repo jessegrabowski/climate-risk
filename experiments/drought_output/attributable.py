@@ -37,6 +37,15 @@ _spec.loader.exec_module(p)  # type: ignore[union-attr]
 m = p.m
 RESULTS = p.RESULTS
 CASES = p.CASES
+PAUSE = Path("/home/jan/work/coord/pause-drought")  # exists = Geospatial needs the slot: stop cleanly between fits
+FILES = (
+    "slopes_average.csv",
+    "slopes_cells.csv",
+    "slopes_country.csv",
+    "attrib_country_year.csv",
+    "attrib_return_levels.csv",
+    "attrib_morocco_2016.csv",
+)
 _log = logging.getLogger("attributable")
 
 
@@ -82,10 +91,20 @@ def loss() -> None:
     hazards = pl.read_parquet(p.PROCESSED / "hazards.parquet")
     info = p.share_and_prices(table)
     base = m.panel()
-    avg, cells, ctry, years_rows, ret_rows, m16 = [], [], [], [], [], []
+    avg, cells, ctry, years_rows, ret_rows, m16 = [
+        pl.read_csv(RESULTS / f).to_dicts() if (RESULTS / f).exists() else [] for f in FILES
+    ]
+    finished = {(x["outcome"], x["set"]) for x in avg}
     rng = np.random.default_rng(7)
     for outcome in m.MAIN:
         for hazard_set in m.SETS:
+            if (outcome, hazard_set) in finished:
+                continue
+            if PAUSE.exists():
+                _log.info(
+                    "pause file present: stopping before %s %s; finished %d fits", outcome, hazard_set, len(finished)
+                )
+                return
             cols = m.terms(hazard_set, False)
             d = m.rows_for(base, outcome, "full", hazard_set)
             idata = m.fit(d, outcome, "full", cols)
@@ -181,7 +200,9 @@ def morocco() -> None:
     hazards = pl.read_parquet(p.PROCESSED / "hazards.parquet").drop("aridity", "aridity_tercile")
     mar = p.morocco_trend(table)
     base = m.panel()
-    rows = []
+    path = RESULTS / "attrib_morocco_test.csv"
+    rows = pl.read_csv(path).to_dicts() if path.exists() else []
+    finished = {(x["outcome"], x["set"]) for x in rows}
     for outcome in m.MAIN:
         col = f"{outcome}_full"
         train = pl.concat(
@@ -199,6 +220,13 @@ def morocco() -> None:
             .filter(pl.col("year") > p.LAST_TRAIN_MOROCCO)
         )
         for hazard_set in m.SETS:
+            if (outcome, hazard_set) in finished:
+                continue
+            if PAUSE.exists():
+                _log.info(
+                    "pause file present: stopping before %s %s; finished %d fits", outcome, hazard_set, len(finished)
+                )
+                return
             cols = m.terms(hazard_set, False)
             idata = m.fit(m.rows_for(train, outcome, "full", hazard_set), outcome, "full", cols)
             k = list(idata.attrs["countries"]).index("MAR")
@@ -230,6 +258,7 @@ def morocco() -> None:
             gc.collect()
             _log.info("attributable morocco %s %s done", outcome, hazard_set)
             write("attrib_morocco_test.csv", rows)
+            finished.add((outcome, hazard_set))
 
 
 if __name__ == "__main__":
