@@ -233,8 +233,20 @@ def counted_logp(count, probability):
     return count * pt.log(probability)
 
 
-def build_model(geo: dict, record: dict, rx: np.ndarray, *, river: bool, rain: bool, year_effect: bool) -> pm.Model:
-    """The space-time event likelihood with detection. See the module docstring for the structure."""
+def build_model(
+    geo: dict,
+    record: dict,
+    rx: np.ndarray,
+    *,
+    river: bool,
+    rain: bool,
+    year_effect: bool,
+    river_group: np.ndarray | None = None,
+) -> pm.Model:
+    """The space-time event likelihood with detection. See the module docstring for the structure.
+
+    ``river_group`` (optional, integer group of each atom) gives the river slope one value per group instead of one for all atoms.
+    """
     atoms = geo["atoms"]
     n_atoms, n_years, n_levels = len(atoms), len(YEARS), len(LEVELS)
     country_idx = pd.factorize(atoms["iso"], sort=True)[0]
@@ -277,8 +289,12 @@ def build_model(geo: dict, record: dict, rx: np.ndarray, *, river: bool, rain: b
             country_standard = pm.Normal("country_offset_standard", mu=0.0, sigma=1.0, dims="country")
             eta = eta + (country_sd * country_standard)[country_idx][:, None]
         if river:
-            river_slope = pm.Normal("river_slope", mu=0.0, sigma=1.0)
-            eta = eta + river_slope * geo["river_z"][:, None]
+            if river_group is None:
+                river_slope = pm.Normal("river_slope", mu=0.0, sigma=1.0)
+                eta = eta + river_slope * geo["river_z"][:, None]
+            else:
+                river_slope = pm.Normal("river_slope", mu=0.0, sigma=1.0, shape=int(river_group.max()) + 1)
+                eta = eta + river_slope[river_group][:, None] * geo["river_z"][:, None]
         if rain:
             rx_slope = pm.Normal("rx5day_slope", mu=0.0, sigma=1.0)
             eta = eta + rx_slope * rx
