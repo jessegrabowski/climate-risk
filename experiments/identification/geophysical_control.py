@@ -18,7 +18,6 @@ Usage (from the repo root): ``pixi run python experiments/identification/geophys
 import json
 
 import arviz as az
-import numpy as np
 import xarray as xr
 
 from common import CACHE, FITS, RESULTS_DIR, SAMPLE_KWARGS, already_done, record, shortest_interval, summarise

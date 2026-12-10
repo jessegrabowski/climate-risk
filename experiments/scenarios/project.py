@@ -56,10 +56,16 @@ DRAWS = 1000
 YEARS_PER_DRAW = 200  # simulated years behind the return-period losses
 NOW = 2023
 FIRST = 1981  # first weather year
+WEATHER = {RAIN, TC, TC_RAIN, FLOW}  # covariates that follow the observed year; others are held at 2023
+
+
+def adjust_observed(iso: str, years: np.ndarray, columns: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    """Hook for experiments: the observed columns of a country after the controls are fixed at 2023 (default: as is)."""
+    return columns
 
 
 def thin(idata, names: list[str]) -> dict[str, np.ndarray]:
-    posterior = idata["posterior"].to_dataset().stack(s=("chain", "draw"))
+    posterior = idata["posterior"].to_dataset()[names].stack(s=("chain", "draw"))
     posterior = posterior.isel(s=np.linspace(0, posterior.sizes["s"] - 1, DRAWS).astype(int)).transpose("s", ...)
     return {name: posterior[name].load() for name in names}
 
@@ -337,8 +343,9 @@ def project(
             now = mine.filter(pl.col("year") == NOW)
             assert now.height == 1, f"{iso} has no {NOW} row"
             observed = {f: mine[f].to_numpy() for f in {*FREQUENCY, *DAMAGE}}
-            for control in set(FREQUENCY + DAMAGE) - {RAIN, TC, TC_RAIN, FLOW}:
+            for control in set(FREQUENCY + DAMAGE) - WEATHER:
                 observed[control] = np.full(mine.height, now[control][0])
+            observed = adjust_observed(iso, mine["year"].to_numpy(), observed)
             for variant in ("central",) if base else variants:
                 columns = dict(observed)
                 if not base:

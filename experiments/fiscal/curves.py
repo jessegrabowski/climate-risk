@@ -40,7 +40,7 @@ climate_years = load_experiment("fiscal", "climate_years", "climate_years")
 tail = scenarios.tail
 FITS = Path("data/idata/fiscal")
 RESULTS = Path("results/2026-12-01b-fiscal-curves")
-PERIODS = (2, 5, 10, 20, 50, 100, 200)
+PERIODS = (2, 4, 5, 10, 20, 50, 100, 200, 250, 500)  # 4 added 7 Dec (task b: the OECD table has a 4-year level)
 US_PRICES_2025_OVER_2015 = 100.0 / 73.6208  # EM-DAT file of 2026-08-28, mean CPI of the 2015 rows
 REGION_YEARS = 10_000  # simulated years per draw for a region
 FIRST_RECENT = 1990
@@ -186,9 +186,10 @@ class Curves:
         if now.height != 1:
             raise SystemExit(f"{iso} has no {scenarios.NOW} row in the panel.")
         columns = {f: mine[f].to_numpy() for f in {*scenarios.FREQUENCY, *DAMAGE}}
-        hazards = {scenarios.RAIN, scenarios.TC, scenarios.TC_RAIN, scenarios.FLOW}
+        hazards = scenarios.WEATHER
         for control in set(scenarios.FREQUENCY + DAMAGE) - hazards:
             columns[control] = np.full(mine.height, now[control][0])
+        columns = scenarios.adjust_observed(iso, mine["year"].to_numpy(), columns)
         gdp = float(np.exp(now[economy.GDP][0] + now[economy.POPULATION][0])) * 1e6 * US_PRICES_2025_OVER_2015
         return mine["year"].to_numpy(), columns, gdp
 
@@ -203,16 +204,22 @@ class Curves:
         case["rain_models"] = len(models)
         return case, picked, ratios
 
-    def curve(self, area: str, members: list[str], year: int | None, ssp: int | None) -> tuple[list[dict], dict]:
-        """Rows for one area; ``year`` None or 2023 is today (2023 conditions, observed weather)."""
+    def curve(
+        self, area: str, members: list[str], year: int | None, ssp: int | None, econ_ssp: int | None = None
+    ) -> tuple[list[dict], dict]:
+        """Rows for one area; ``year`` None or 2023 is today (2023 conditions, observed weather).
+
+        ``ssp`` sets the climate; population and income follow ``econ_ssp`` (default: the same SSP).
+        """
+        econ_ssp = ssp if econ_ssp is None else econ_ssp
         today = year is None or year == scenarios.NOW
         setting = {} if today else dict(zip(("case", "picked", "ratios"), self.climate(year, ssp), strict=True))
         parts, gdp = [], 0.0
         for iso in members:
             years, columns, gdp_now = self.observed(iso)
             if not today:
-                population = ssp_paths.growth(self.paths, iso, f"SSP{ssp}", "population", year)
-                income = ssp_paths.growth(self.paths, iso, f"SSP{ssp}", "gdp_per_capita", year)
+                population = ssp_paths.growth(self.paths, iso, f"SSP{econ_ssp}", "population", year)
+                income = ssp_paths.growth(self.paths, iso, f"SSP{econ_ssp}", "gdp_per_capita", year)
                 warm = scenarios.shift_weather(
                     setting["case"], iso, columns, setting["picked"], setting["ratios"], "central", 0.0
                 )[0]
