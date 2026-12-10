@@ -1,9 +1,0 @@
-model,sample,geo_includes_0,geo_under_third_of_flood,flood_excludes_0,pass
-4a,all,false,false,true,false
-4c,all,false,false,true,false
-4a_free,all,false,false,true,false
-4a_none,all,true,true,true,true
-4a,from1990,false,false,true,false
-4c,from1990,false,false,false,false
-4a_free,from1990,false,false,true,false
-4a_none,from1990,false,false,true,false

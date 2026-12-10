@@ -1,5 +1,0 @@
-reason,rows,magnitude_below_6,deaths_100_plus
-"no catalogue quake (M6+, 70 km) with this country's people within 50 km",589,437,26
-"catalogue quake nearby, under 100,000 people within 50 km",172,10,22
-"catalogue quake nearby, counted for a neighbouring country",17,0,2
-physical quake exists but is matched to another EM-DAT row,3,1,0

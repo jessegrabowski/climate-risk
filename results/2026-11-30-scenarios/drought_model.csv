@@ -1,3 +1,0 @@
-model,rows,drought_years,divergences,max_r_hat,spi3_min_popmean slope,spi3_min_popmean lb,spi3_min_popmean ub,spi12_min_popmean slope,spi12_min_popmean lb,spi12_min_popmean ub,spi12_min_lag_popmean slope,spi12_min_lag_popmean lb,spi12_min_lag_popmean ub,gain_over_no_hazards,dse
-rain_only,8170,603,0,1.003385634159152,-0.3059659026433912,-0.4038920315267859,-0.20255977557522786,-0.6184930520010713,-0.7253154044650537,-0.5010781297112573,0.4064867771705666,0.32448159805275667,0.49045083269703516,134.37196876862652,18.271933003654183
-no_hazards,8170,603,0,1.0035051754090778,,,,,,,,,,,

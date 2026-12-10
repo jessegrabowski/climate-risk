@@ -1,6 +1,0 @@
-variant,divergences,max_r_hat,year_effect_sd_upper89,datasets
-drop_share,0,1.0062,0.3313,5
-base,0,1.0116,0.3332,5
-rain_alone,0,1.0096,0.3273,5
-storm_rows,1,1.0081,0.3334,5
-within_z,0,1.0106,0.3348,5

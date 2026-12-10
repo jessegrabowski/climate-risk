@@ -1,3 +1,0 @@
-model,observations,events_recorded,elpd,pareto_k_gt_0.7,divergences,max_r_hat,min_ess
-high_separate,1847,260,-591.8025053531669,0,0,1.0047611104926808,1481.9075762857376
-high_separate_country,1847,260,-557.499530855294,0,1,1.0031256587808357,1183.8758364275832

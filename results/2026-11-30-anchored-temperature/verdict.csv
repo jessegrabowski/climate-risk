@@ -1,5 +1,0 @@
-model,sample,placebo_includes_0,placebo_under_third_of_hydro,hydro_excludes_0,pass
-place,all,true,false,false,false
-date,all,true,true,true,true
-place,from1990,true,false,false,false
-date,from1990,true,false,true,false

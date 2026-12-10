@@ -1,3 +1,0 @@
-model,elpd_frozen,elpd_v2,elpd_diff_v2_minus_frozen,se,pareto_k_gt_0.7_frozen,pareto_k_gt_0.7_v2,divergences_frozen,max_r_hat_frozen,divergences_v2,max_r_hat_v2
-count,-7897.992,-7895.087,2.906,1.600,1,1,0,1.007,0,1.013
-size,-3496.883,-3491.851,5.031,2.480,0,0,0,1.003,0,1.002

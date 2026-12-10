@@ -1,3 +1,0 @@
-period,years,events_per_year,ln_population_density,ln_gdp_pc,square_ln_gdp_pc,ln_population,rx5day_popmean,tc_share_34kt,tc_rain_log,q_annual_max_popmean
-1990-2010,21,1.429,4.327,8.963,80.357,1.353,-0.000,0.000,0.107,-0.000
-2011-2023,13,0.692,4.562,9.415,88.649,1.587,-0.195,0.006,0.227,-0.259
