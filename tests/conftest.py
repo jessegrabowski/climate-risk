@@ -107,16 +107,60 @@ def toy_world_needing_repair():
 
 
 def toy_world_with_places():
-    """`toy_world_needing_repair` plus the seven shipped countries, so a load can still be repaired.
+    """`toy_world_needing_repair` plus the shipped countries, so a load can still be repaired.
 
-    Costa Rica straddles `toy_coastline`; Laos, Zambia, Nepal, India, Morocco and China sit well
-    inland of it.
+    Costa Rica straddles `toy_coastline`; every other country sits well inland of it.
     """
     countries = gpd.GeoDataFrame(
         {
-            "WB_NAME": ["Lao PDR", "Zambia", "Costa Rica", "Nepal", "India", "Morocco", "China"],
-            "ISO_A3": ["LAO", "ZMB", "CRI", "NPL", "IND", "MAR", "CHN"],
-            "CONTINENT": ["Asia", "Africa", "North America", "Asia", "Asia", "Africa", "Asia"],
+            "WB_NAME": [
+                "Lao PDR",
+                "Zambia",
+                "Costa Rica",
+                "Nepal",
+                "India",
+                "Morocco",
+                "China",
+                "Algeria",
+                "Egypt, Arab Rep.",
+                "Spain",
+                "Libya",
+                "Portugal",
+                "Sudan",
+                "Tunisia",
+            ],
+            "ISO_A3": [
+                "LAO",
+                "ZMB",
+                "CRI",
+                "NPL",
+                "IND",
+                "MAR",
+                "CHN",
+                "DZA",
+                "EGY",
+                "ESP",
+                "LBY",
+                "PRT",
+                "SDN",
+                "TUN",
+            ],
+            "CONTINENT": [
+                "Asia",
+                "Africa",
+                "North America",
+                "Asia",
+                "Asia",
+                "Africa",
+                "Asia",
+                "Africa",
+                "Africa",
+                "Europe",
+                "Africa",
+                "Europe",
+                "Africa",
+                "Africa",
+            ],
             "geometry": [
                 box(20, 0, 21, 1),
                 box(23, 0, 24, 1),
@@ -125,6 +169,13 @@ def toy_world_with_places():
                 box(39, 0, 40, 1),
                 box(44, 0, 45, 1),
                 box(49, 0, 50, 1),
+                box(54, 0, 55, 1),
+                box(59, 0, 60, 1),
+                box(64, 0, 65, 1),
+                box(69, 0, 70, 1),
+                box(74, 0, 75, 1),
+                box(79, 0, 80, 1),
+                box(84, 0, 85, 1),
             ],
         },
         crs="EPSG:4326",
