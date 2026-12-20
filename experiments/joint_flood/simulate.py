@@ -8,7 +8,7 @@ event counts as reported by earlier real-data work, which sets 0-23 do not reach
 Event sizes follow the satellite summaries of 14 Dec (sat_summaries.py): single-look spread 5.33, shared within an event 4.6, of which 3.1 over the whole landmass.
 25 the reported point; 24 a milder one (spread 1.8, reach 0.3, shared part at the low end of its range: 2.2 over about 300 km); 26 beyond it (spread 3.0, reach 0.14),
 with naming concentrated in cities. 27 (added 15 Dec): set 25 with the same flood rates but a larger satellite error, shared size 6.2 and single-look spread 6.8; the corrected real
-values are 5.0 (about 4.1 to 6.2) and 5.7 (sat_corrected.py). Events name a centre plus nearby units, at district or province level.
+values are 5.0 (about 4.1 to 6.2) and 5.7 (sat_corrected.py). 31 (20 Dec, rule 4): set 29 with log-normal instead of gamma event sizes, same variance and normal scores (see LOGN_SETS). Events name a centre plus nearby units, at district or province level.
 Each set is fitted under two structures: "field" (recording covariates + recording field shared with technological events) and "covs" (covariates only).
 Usage: pixi run python -I experiments/joint_flood/simulate.py SET STRUCTURE [--draws N]      Output: results/2026-12-13-joint-flood/sim/
 """
@@ -40,10 +40,10 @@ SETS = 20
 REAL = dict(share=dict(IDN=0.0041, KHM=0.0157, LAO=0.0054, MMR=0.0081, MYS=0.0007, PHL=0.0023, THA=0.0089, TLS=0.003, VNM=0.0107),
             floods=dict(IDN=290, KHM=26, LAO=32, MMR=41, MYS=81, PHL=165, THA=105, TLS=5, VNM=110), tech=300, tech_country_only=0.6)
 SIZE_SEED = None  # set by --size-seed: redraw only the event-size field (Thailand test, 16 Dec)
-REAL_SETS = {24: dict(sigma=1.8, rho=0.5, ell=0.3), 25: dict(sigma=2.46, rho=0.56, ell=0.17), 28: dict(sigma=2.46, rho=0.56, ell=0.17), 29: dict(sigma=2.46, rho=0.56, ell=0.17), 30: dict(sigma=2.46, rho=0.56, ell=0.17), 26: dict(sigma=3.0, rho=0.5, ell=0.14), 27: dict(sigma=2.46, rho=0.56, ell=0.17)}
+REAL_SETS = {24: dict(sigma=1.8, rho=0.5, ell=0.3), 25: dict(sigma=2.46, rho=0.56, ell=0.17), 28: dict(sigma=2.46, rho=0.56, ell=0.17), 29: dict(sigma=2.46, rho=0.56, ell=0.17), 30: dict(sigma=2.46, rho=0.56, ell=0.17), 31: dict(sigma=2.46, rho=0.56, ell=0.17), 26: dict(sigma=3.0, rho=0.5, ell=0.14), 27: dict(sigma=2.46, rho=0.56, ell=0.17)}
 # event sizes of the real-like sets: gamma with variance 5.33, normal scores = sum of smooth fields (share of variance, reach in km) + independent rest; the shares give
 # the shared covariances named in the header (solved numerically for this gamma)
-EVENT_PARTS = {24: ((0.558, 300.0),), 25: ((0.709, 900.0), (0.204, 25.0)), 28: ((0.709, 900.0), (0.204, 25.0)), 29: ((0.709, 900.0), (0.204, 25.0)), 30: ((0.709, 900.0), (0.204, 25.0)), 26: ((0.709, 900.0), (0.204, 25.0)), 27: ((0.76, 900.0), (0.19, 25.0))}
+EVENT_PARTS = {24: ((0.558, 300.0),), 25: ((0.709, 900.0), (0.204, 25.0)), 28: ((0.709, 900.0), (0.204, 25.0)), 29: ((0.709, 900.0), (0.204, 25.0)), 30: ((0.709, 900.0), (0.204, 25.0)), 31: ((0.709, 900.0), (0.204, 25.0)), 26: ((0.709, 900.0), (0.204, 25.0)), 27: ((0.76, 900.0), (0.19, 25.0))}
 
 
 def geometry():
@@ -82,7 +82,7 @@ def draw_field_exact(g, ell, rng):
     return f
 
 
-BAND_TARGET_SETS = (28, 29, 30)
+BAND_TARGET_SETS = (28, 29, 30, 31)
 # real lowest-band ratio per unit (HAND bins 0-1: flooded rate there over the rest), hand_bins.py on the real SEA looks, 16 Dec; logged in cc-status before use
 BAND_TARGET = dict(LAO=4.9, KHM=5.7, VNM=5.1, THA=8.5, MMR=6.9, MYS_U0=10.9, MYS_U1=2.3, PHL_U0=12.4, PHL_U1=14.1, IDN_U0=14.5, IDN_U1=4.7, IDN_U2=6.3, IDN_U3=7.2)
 
@@ -134,7 +134,8 @@ def match_band(g, s, ll, level, seen, c, rounds=5):
     return s, q, ll, level
 
 
-REC_SETS = (29, 30)  # 30 (17 Dec): set 28 + recurring pixels in EVERY unit at its real shares (results/.../real/recur_all.json, pixel_recur.py 30)
+LOGN_SETS = (31,)  # 20 Dec: set 29's normal scores of the event sizes mapped to a log-normal of the same variance (5.33, log SD 1.36) instead of a gamma; rates, EM-DAT stream and recurring pixels as in 29
+REC_SETS = (29, 30, 31)  # 30 (17 Dec): set 28 + recurring pixels in EVERY unit at its real shares (results/.../real/recur_all.json, pixel_recur.py 30)
 REC_ALL = Path("results/2026-12-13-joint-flood/real/recur_all.json")
 REC_DIAG = {}
 REC_REMATCH_SLOPE = False  # 17 Dec: rematching the slope as well distorts Viet Nam (recurring share in other bins 0.27 against 0.57); set 29 keeps set 28 slopes
@@ -145,7 +146,7 @@ REC_TARGET = dict(THA=(0.53, 0.37), VNM=(0.69, 0.57))  # real share of flooded l
 def rec_targets(g, i):
     """Targets per country: {iso: {unit index: (lowest band, other bins)}}. Set 29: THA and VNM (REC_TARGET); set 30: every unit with a pixel_recur result."""
     names = [str(x) for x in g["unit_names"]]
-    if i == 29:
+    if i in (29, 31):
         return {iso: {u: tg for u in np.unique(g["unit"][(g["c"] == list(g["isos"]).index(iso)) & (g["unit"] >= 0)])} for iso, tg in REC_TARGET.items()}
     real = json.loads(REC_ALL.read_text())
     key = "share_flooded_looks_on_pixels_flooded_in_over_25pct_of_their_looks"
@@ -223,7 +224,7 @@ def match_recurring(g, s, ll, level, seen, c, size, rounds=25, targets=None):
 
 
 def simulate(g, i):
-    rng = np.random.default_rng(20261213 + (21 if i in (22, 23) else 25 if i in (27, 28, 29, 30) else i))  # 29: set 28 + recurring pixels (17 Dec)  # 28: set 25 with the real lowest-band ratios (16 Dec)
+    rng = np.random.default_rng(20261213 + (21 if i in (22, 23) else 25 if i in (27, 28, 29, 30, 31) else i))  # 29: set 28 + recurring pixels (17 Dec)  # 28: set 25 with the real lowest-band ratios (16 Dec)
     c, C, n = g["c"], g["C"], len(g["c"])
     cities, clustered, real = 16 <= i < 20 or i == 26, i >= 20, i in REAL_SETS
     t = dict(set=i, pattern="cities" if cities else "clustered" if clustered else "spread", sigma=float(rng.uniform(0.5, 1.8)), rho=float(rng.beta(2, 2)), ell=float(np.exp(rng.normal(np.log(0.35), 0.3))),
@@ -283,6 +284,7 @@ def simulate(g, i):
                         W = rng.normal(size=(2, 300)) / reach
                         x[j] += np.sqrt(a * 2 / 300) * np.cos(km @ W + rng.uniform(0, 2 * np.pi, 300)).sum(1)
                 size = gamma_dist.ppf(norm.cdf(x).clip(1e-12, 1 - 1e-12), t["kappa"], scale=1 / t["kappa"])
+                score["x"] = x
             if i in (22, 23):
                 sd = np.sqrt(np.log1p(1 / t["kappa"])) if i == 22 else 1.8
                 size = np.exp(sd * (np.sqrt(0.7) * sc + np.sqrt(0.3) * eps) - 0.5 * sd**2)
@@ -308,12 +310,21 @@ def simulate(g, i):
             REC_DIAG["K_rec"] = Krec  # diagnostics only
         return K, K_ev
 
+    score = {}
     size = draw_size(rng)
+    base = (s, ll, level)
     if i in REC_SETS:  # 17 Dec: recurring pixels (THA, VNM); levels and lowest-segment slopes rematched to the TOTAL flooded share and band ratio, given the drawn event sizes
         s, q, ll, level, rec_r = match_recurring(g, s, ll, level, seen, c, size=size, targets=rec_targets(g, i))
         pb[si] = 1 - np.exp(-np.exp(ll[si])[:, None] * q[g["unit"][si]])
         share = (rel * pb).sum(1)
     K, K_ev = looks(rng, size)
+    if i in LOGN_SETS:  # the main stream has been used exactly as in set 29; levels and recurring shares are matched again to the new sizes, and the looks come from their own stream
+        sd = np.sqrt(np.log1p(1 / t["kappa"]))
+        size = np.exp(sd * score["x"] - 0.5 * sd**2)
+        s, q, ll, level, rec_r = match_recurring(g, *base, seen, c, size=size, targets=rec_targets(g, i))
+        pb[si] = 1 - np.exp(-np.exp(ll[si])[:, None] * q[g["unit"][si]])
+        share = (rel * pb).sum(1)
+        K, K_ev = looks(np.random.default_rng(31_000), size)
     if SIZE_SEED is not None:  # same rates, records and everything else (the main random stream is used exactly as without it); only the looks are new
         r2 = np.random.default_rng(SIZE_SEED)
         size = draw_size(r2)

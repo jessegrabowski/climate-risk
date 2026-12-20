@@ -27,6 +27,9 @@ ap.add_argument("--model", default="model_cap85")
 ap.add_argument("--draws", type=int, default=1500)  # Jan, 16 Dec: longer chains
 ap.add_argument("--tune", type=int, default=500)
 ap.add_argument("--lean", action="store_true", help="storage only: do not store log_lam_seen (a copy of log_lam), e_rate and e_gap (carried by log_lam) or z (rebuilt from e_z); the model and its density are unchanged")
+ap.add_argument("--rec-start", action="store_true", help="20 Dec: starting values of the recurring terms from the looks (rec_start.py), as in the simulated fits; same model")
+ap.add_argument("--keep-warmup", action="store_true", help="20 Dec: storage only: warm-up draws also written to the store, as in the simulated fits, so progress can be read while it runs; the result uses kept draws only")
+ap.add_argument("--prep-only", action="store_true", help="20 Dec: build, print the calibration and stop; no sampling")
 a = ap.parse_args()
 tag = a.model.split("_", 1)[1]
 REAL = Path("results/2026-12-13-joint-flood/real")
@@ -40,6 +43,9 @@ d = dict(K=r["K"], K_ev=r["K_ev"], flood=r["flood"], tech=r["tech"], counts=r["f
 print("real records:", {k: len(d[k][0]) for k in ("flood", "tech")}, "named events; years", d["counts"].shape[1], flush=True)
 use_tech = len(d["tech"][0]) > 0  # 16 Dec (Jan, through the coordinator): no placed technological events, so the placed technological term is left out; the placebo is the wrong-map test instead
 m = importlib.import_module(a.model).build(g, d, recording_field=True, use_tech=use_tech)
+print("shared error:", {k: v for k, v in m.shared.items() if k != "calib"}, "| centred countries", getattr(m, "rec_centred", None), flush=True)
+if a.prep_only:
+    sys.exit()
 t0 = time.time()
 LEAN_DROP = ("log_lam_seen", "e_rate", "e_gap", "z")
 names = [v.name for v in m.free_RVs + m.deterministics if not (a.lean and v.name in LEAN_DROP)]
@@ -53,8 +59,16 @@ store_dir = (REAL / f"trace_{tag}.zarr").resolve()
 shutil.rmtree(store_dir, ignore_errors=True)
 store_dir.mkdir(parents=True)
 compiled = nutpie.compile_pymc_model(m, backend="numba", var_names=names)
-f = nutpie.sample(compiled, chains=4, cores=4, tune=a.tune, draws=a.draws, seed=1, target_accept=0.9, save_warmup=False, progress_bar=False,
+if a.rec_start:
+    import model_final as mfin
+    import rec_start
+
+    sn_ = np.flatnonzero(g["n_obs"] >= 1)
+    compiled = rec_start.with_starts(compiled, m, g, d, mfin.mixed_centred(g, d, sn_), sn_, seed=1)[0]
+stop = sim.release_memory()
+f = nutpie.sample(compiled, chains=4, cores=4, tune=a.tune, draws=a.draws, seed=1, target_accept=0.9, save_warmup=a.keep_warmup, progress_bar=False,
                   zarr_store=nutpie.zarr_store.LocalStore(str(store_dir)))
+stop.set()
 sec = round(time.time() - t0)
 print("sampled in", sec, "s; draws on disk at", store_dir, flush=True)
 ps = sim.dataset(f)
