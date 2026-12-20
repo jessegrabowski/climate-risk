@@ -232,8 +232,9 @@ def main(iso: str, stage: str, only: list[str] | None = None) -> None:
         small = [v for v in ("S10", "S25", "S100") if v in variants]
         best = cv[cv.variant.isin(small)].groupby("variant").score.mean().idxmax()
         n_pl = int(sys.argv[3]) if len(sys.argv) > 3 else 20
-        gains = []
-        for k in range(n_pl):
+        part = RES / f"placebo_{iso}_partial.csv"  # one row per finished relocation, so a reboot costs only the one running
+        gains = pd.read_csv(part).gain.tolist() if part.exists() else []
+        for k in range(len(gains), n_pl):
             r = np.random.default_rng(SEED + 1000 + k)
             pl_agg = relocate(agg, lon, lat, pop, r)
             res = {}
@@ -246,6 +247,7 @@ def main(iso: str, stage: str, only: list[str] | None = None) -> None:
                 res[v] = np.nanmean(sc)
             gains.append(res[best] - res["H"])
             log(f"{iso} placebo {k}: gain {gains[-1]:.3f}")
+            pd.DataFrame(dict(placebo=range(len(gains)), best=best, gain=gains)).to_csv(part, index=False)
         pd.DataFrame(dict(placebo=range(n_pl), best=best, gain=gains)).to_csv(RES / f"placebo_{iso}.csv", index=False)
 
 
