@@ -31,12 +31,13 @@ _spec.loader.exec_module(jm)  # type: ignore[union-attr]
 
 RESULTS = Path("results/2026-12-13-drought-structure")
 PAUSE = Path("/home/jan/work/coord/pause-drought")
-TAG = "_v8" + (f"_{SAMPLER}" if SAMPLER else "") + {"separate": "_separate", "shared": "_sharedtruth"}.get(os.environ.get("DROUGHT_TRUTH", ""), "")
-HEAVY = SAMPLER in ("heavy", "shared", "corr", "corr2")  # v11 (joint_model_corr.py, 17 Dec) reads the v9b truth by default, DROUGHT_TRUTH=shared the v10 truth  # v9 model (joint_model_heavy.py): odd sets get heavy-tailed true multipliers
+TAG = "_v8" + (f"_{SAMPLER}" if SAMPLER else "") + {"separate": "_separate", "shared": "_sharedtruth", "reallike": "_reallike"}.get(os.environ.get("DROUGHT_TRUTH", ""), "")
+HEAVY = SAMPLER in ("heavy", "shared", "corr", "corr2", "corr3")  # v11 (joint_model_corr.py, 17 Dec) reads the v9b truth by default, DROUGHT_TRUTH=shared the v10 truth  # v9 model (joint_model_heavy.py): odd sets get heavy-tailed true multipliers
 # v10 (joint_model_shared.py): one true multiplier per country for both outcomes, area's draw (see make). DROUGHT_TRUTH=separate keeps the
 # v9b truth (one multiplier per outcome) for the misspecification check (coordinator, 16 Dec); output sim_v8_shared_separate/
 SEPARATE = os.environ.get("DROUGHT_TRUTH", "") == "separate"
 SHARED = (SAMPLER == "shared" and not SEPARATE) or os.environ.get("DROUGHT_TRUTH", "") == "shared"
+REAL = os.environ.get("DROUGHT_TRUTH", "") == "reallike"  # 20 Dec (v11c): sets like the real data, see ``real_like``
 DRAWS = int(os.environ.get("DROUGHT_DRAWS", "0"))  # 16 Dec: 1,500 draws per chain for the v10 sets; 0 = the model's default
 GRID = np.array([-3.0, -2.5, -2.0, -1.5, -1.0, 1.0, 2.0])
 _log = logging.getLogger("simulate")
@@ -128,6 +129,60 @@ def make(t: dict, data: dict, rng: np.random.Generator) -> tuple[np.ndarray, np.
     return y + sig * e, g, mult
 
 
+def real_like(i: int, data: dict) -> tuple[dict, np.ndarray, np.ndarray, np.ndarray]:
+    """20 Dec, for v11c: a weak area curve for the typical country and five countries with a very strong area response (ln multiplier 3 to 4.2),
+    drawn among those with at least three harvests with sowing SPEI-3 below -1.5. Sizes near those of the real fits. Returns t, y, g, mult.
+    Sets 0, 2 the area curve is a sudden drop; 1, 3 an even fall: both within the model's assumptions (one curve shape, t errors).
+    Sets 4, 5 break them (rule 4). 4: every country has its own area threshold (-2.2 to -1) and its own yield power (1.3 to 3).
+    5: the multiplier acts on the dryness, not on the loss, and losses level off (at -0.8 area, -0.9 yield), and the errors are skewed to losses."""
+    rng = np.random.default_rng(20000 + i)
+    x, idx, cov, nc, n = data["x"], data["idx"], data["cov"], len(data["iso"]), len(data["idx"])
+    kind = ["drop", "even", "drop", "even", "own_shapes", "levels_off"][i]
+    beta, r = [[-0.57, -0.30], [-0.65, -0.43]], 0.3
+    z = np.clip(rng.multivariate_normal([0, 0], [[1, r], [r, 1]], nc), -2.2, 2.2)
+    ln_m = np.column_stack([cov @ np.array(beta[0]) + 1.0 * z[:, 0], cov @ np.array(beta[1]) + 1.5 * z[:, 1]])
+    seen = np.array([((idx == c) & (x[:, 0, 0] < -1.5)).sum() for c in range(nc)])
+    strong = rng.choice(np.flatnonzero(seen >= 3), 5, replace=False)
+    ln_m[strong, 0] = rng.uniform(3.0, 4.2, 5)
+    mult = np.exp(ln_m)
+    flat = {"lin": 0.0, "drop": 0.0, "thr": -1.7, "width": 0.1, "wet": 0.0, "quad": 0.0, "power": 2.0}
+    area = flat | ({"quad": 0.003} if kind == "even" else {"drop": 0.012, "thr": float(rng.uniform(-1.9, -1.5))})
+    yld = flat | {"lin": 0.008, "quad": 0.005, "wet": 0.005}
+    thr, power = rng.uniform(-2.2, -1.0, nc), rng.uniform(1.3, 3, nc)
+
+    def effect(v: np.ndarray, k: int, c: np.ndarray | None) -> np.ndarray:
+        """Multiplier x curve at v for countries c; c = None: the typical country (multiplier 1, middle shape)."""
+        m = 1.0 if c is None else mult[c, k][:, None]
+        if kind == "levels_off":
+            cap, rate = ((0.8, 0.003), (0.9, 0.010))[k]
+            return -cap * (1 - np.exp(-m * rate / cap * np.maximum(0, -v) ** 2))
+        if kind == "own_shapes" and k == 0:
+            return m * curve(v, area | {"thr": -1.6 if c is None else thr[c][:, None]})
+        if kind == "own_shapes":
+            return m * curve(v, yld | {"power": 2.15 if c is None else power[c][:, None]})
+        return m * curve(v, (area, yld)[k])
+
+    for k in range(2):  # as in ``make``: no loss worse than -2.5 ln. Here the largest multipliers are lowered, the typical curve stays
+        low = effect(x[:, :, k], k, idx).min(axis=1)
+        worst = np.minimum.reduceat(low, np.flatnonzero(np.r_[True, np.diff(idx) > 0]))
+        mult[:, k] *= np.minimum(1.0, 2.5 / np.maximum(-worst, 1e-9))
+    t: dict = {
+        "kind": kind, "nu": 4.2, "rho": 0.0, "kappa": 1.1, "beta": beta, "long": [[0.0, -0.006], [-0.002, -0.003]], "m_sd": np.log(mult).std(0).tolist(),
+        "nu_m": None, "r_m": float(np.corrcoef(np.log(mult).T)[0, 1]), "strong": [str(data["iso"][c]) for c in strong], "curves": [area, yld],
+        "typical": [effect(GRID[None], k, None)[0].tolist() for k in range(2)],
+    }  # fmt: skip
+    dry, g, y, sig = np.maximum(0, -x[:, :, 2]), np.zeros((n, 2)), np.zeros((n, 2)), np.zeros((n, 2))
+    for k in range(2):
+        part = effect(x[:, :, k], k, idx) + (t["long"][k][0] + t["long"][k][1] * cov[idx, 1])[:, None] * dry
+        g[:, k] = part[:, 0]
+        sig[:, k] = np.exp(np.log((0.05, 0.10)[k]) + 0.6 * rng.normal(size=nc))[idx]
+        y[:, k] = rng.normal(0, 0.03, nc)[idx] + rng.normal(0, 0.012, len(data["years"]))[data["yidx"]] + part[:, 0] - t["kappa"] * part[:, 1:].mean(axis=1)
+    e = rng.normal(size=(n, 2)) / np.sqrt(rng.chisquare(t["nu"], n) / t["nu"])[:, None]
+    if kind == "levels_off":  # losses have the longer tail: exponential-type, mean 0, unit SD before the common heavy-tail factor
+        e = (1.0 - rng.gamma(2.0, 1 / np.sqrt(2.0), (n, 2)) + (np.sqrt(2.0) - 1.0)) / np.sqrt(rng.chisquare(t["nu"], n) / t["nu"])[:, None]
+    return t, y + sig * e, g, mult
+
+
 def row(i: int, kind: str, name: str, draws: np.ndarray, true: float) -> dict:
     lo, med, hi = np.quantile(draws, [0.055, 0.5, 0.945])
     inside = bool(lo <= true <= hi)
@@ -136,8 +191,11 @@ def row(i: int, kind: str, name: str, draws: np.ndarray, true: float) -> dict:
 
 def run(i: int, data: dict) -> tuple[dict, dict]:
     rng = np.random.default_rng(1300 + i)
-    t = truth(i, rng)
-    y, g, _ = make(t, data, rng)
+    if REAL:
+        t, y, g, _ = real_like(i, data)
+    else:
+        t = truth(i, rng)
+        y, g, _ = make(t, data, rng)
     start = time.time()
     extra = {"draws": DRAWS} if DRAWS else {}
     p = jm.sample(data, y, seed=i + 1, keep=jm.SAMPLE["chains"] * (DRAWS or jm.SAMPLE["draws"]), **extra)
@@ -146,7 +204,7 @@ def run(i: int, data: dict) -> tuple[dict, dict]:
         fit = jm.response(p, kind, GRID)
         totals |= {f"f_{kind}({v:g})": fit[:, j] for j, v in enumerate(GRID)}
         for j, v in enumerate(GRID):
-            rows.append(row(i, t["kind"], f"f_{kind}({v:g})", fit[:, j], float(curve(v, t["curves"][k]))))
+            rows.append(row(i, t["kind"], f"f_{kind}({v:g})", fit[:, j], t["typical"][k][j] if REAL else float(curve(v, t["curves"][k]))))
         for j, label in enumerate(("arid", "irr")):
             rows.append(row(i, t["kind"], f"beta_{kind}_{label}", p[f"beta_{kind}"][:, j], t["beta"][k][j]))
         for j, label in enumerate(("long", "longirr")):
@@ -157,7 +215,7 @@ def run(i: int, data: dict) -> tuple[dict, dict]:
     for name in ("nu", "rho", "kappa"):
         rows.append(row(i, t["kind"], name, p[name], t[name]))
     if "r_m" in p and t["kind"] != "none":  # v11: correlation of the two multipliers (true 0 in the v9b truth, 1 in the v10 truth)
-        rows.append(row(i, t["kind"], "r_m", p["r_m"], 1.0 if SHARED else 0.0))
+        rows.append(row(i, t["kind"], "r_m", p["r_m"], t["r_m"] if REAL else 1.0 if SHARED else 0.0))
     prod = g.sum(axis=1)
     iso, year = data["rows"]["ISO"].to_numpy(), data["rows"]["year"].to_numpy()
     sel = {"mean_effect_dry": data["x"][:, 0, 1] < -1.5, "effect_MAR2022": (iso == "MAR") & (year == 2022)}

@@ -42,7 +42,7 @@ def _load(name: str, path: str):
 
 SAMPLER = os.environ.get("DROUGHT_SAMPLER", "")  # "spread": joint_model_spread.py, same model with the joint spread move; output fits_spread/
 # "heavy": v9b (joint_model_heavy.py), fits_heavy/; "shared": v10, one multiplier for both outcomes (joint_model_shared.py), fits_shared/
-# "corr": v11, separate multipliers linked by a learned correlation (joint_model_corr.py), fits_corr/; "corr2": v11b, same model, new sampler moves, fits_corr2/
+# "corr": v11, separate multipliers linked by a learned correlation (joint_model_corr.py), fits_corr/; "corr2": v11b, same model, new sampler moves, fits_corr2/; "corr3": v11c, one more move, fits_corr3/
 jm = _load("joint_model", f"experiments/drought_structure/joint_model{'_' + SAMPLER if SAMPLER else ''}.py")
 RESULTS = Path("results/2026-12-13-drought-structure")
 PAUSE = Path("/home/jan/work/coord/pause-drought")
@@ -238,7 +238,7 @@ def main() -> None:
                 m = np.load(store / "main.npz")
                 fixed = {"fixed": {"m_sd": float(np.median(m["m_sd"])), "nu_m": float(np.median(m["nu_m"]))}}
                 _log.info("placebo: spread and tail fixed at the main fit's posterior medians %s", fixed["fixed"])
-            if SAMPLER in ("corr", "corr2") and kind == "placebo":  # v11 (Jan 17 Dec): spreads, correlation and tail at the main fit's posterior medians
+            if SAMPLER in ("corr", "corr2", "corr3") and kind == "placebo":  # v11 (Jan 17 Dec): spreads, correlation and tail at the main fit's posterior medians
                 if not (store / "main.npz").exists():
                     _log.info("placebo needs the main fit's spreads: run main first")
                     continue
