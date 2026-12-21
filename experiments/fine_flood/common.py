@@ -43,6 +43,7 @@ def gfd_events() -> list[dict]:
             *GFD.glob("DFO_*.tif"),
             *(GFD.parent / "gfd_v3_stage3").glob("DFO_*.tif"),
             *(GFD.parent / "gfd_v3_nafr").glob("DFO_*.tif"),
+            *(GFD.parent / "gfd_v3_outlook").glob("DFO_*.tif"),
         ]
     ):
         number, start, end = NAME.fullmatch(path.name).groups()

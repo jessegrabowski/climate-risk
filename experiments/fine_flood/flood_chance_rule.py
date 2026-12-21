@@ -35,7 +35,10 @@ SEA = [
 FITTED = {  # unit -> tag of the fit files; SEA units: refit with the automatic units (tag _auto, 10 Dec); North Africa and Iberia: _nafr_gsw
     **{u: "_auto" for u in SEA},
     **{u: "_nafr_gsw" for u in ["TUN", "MAR", "ESP_MAIN", "PRT_MAIN", "EGY", "DZA_W", "DZA_E", "SDN_N", "SDN_S"]},
+    **{u: "_outlook" for u in ["IND_U0", "IND_U1", "IND_U2", "IND_U3", "PAK"]},  # 21 Dec
+    "TCD": "_outlook_tcd",  # 21 Dec: 22 footprints, so the gate asks for a fit (fitted alone)
 }
+COUNT_ONLY = ["BFA", "BDI"]  # 21 Dec: fewer floods than the gate asks for, so no fit was run; only the count is judged
 NO_FOOTPRINTS = ["TLS", "LBY_W", "LBY_E"]
 # islands merged into the mainland unit by the automatic rule but not covered by the fit grid: their people count as no data
 ISLANDS = {"ESP_MAIN": ["esp_can"], "PRT_MAIN": ["prt_mad", "prt_azo"]}
@@ -57,6 +60,11 @@ COUNTRIES = {
     "DZA": ["DZA_W", "DZA_E"],
     "SDN": ["SDN_N", "SDN_S"],
     "LBY": ["LBY_W", "LBY_E"],
+    "IND": ["IND_U0", "IND_U1", "IND_U2", "IND_U3"],
+    "PAK": ["PAK"],
+    "TCD": ["TCD"],
+    "BFA": ["BFA"],
+    "BDI": ["BDI"],
 }
 
 
@@ -69,9 +77,7 @@ def extra_people(unit: str, on_grid: float) -> float:
     if "_U" in unit:
         lab = pd.read_csv(c.RESULTS / f"auto_units_{unit.split('_')[0]}.csv")
         sh = (
-            pd.concat(
-                [pd.read_csv(c.RESULTS / "district_shares.csv"), pd.read_csv(c.RESULTS / "district_shares_nafr.csv")]
-            )
+            pd.concat([pd.read_csv(c.RESULTS / f"district_shares{t}.csv") for t in ("", "_nafr", "_outlook")])
             .drop_duplicates("gid")
             .set_index("gid")
         )
@@ -84,7 +90,7 @@ MIN_POP_SHARE = mg.SHOW_POP_SHARE
 
 def main() -> None:
     rows = []
-    for unit in [*FITTED, *NO_FOOTPRINTS]:
+    for unit in [*FITTED, *NO_FOOTPRINTS, *COUNT_ONLY]:
         e = np.load(OUT / f"pixel_exposure_{unit.lower()}.npz")
         pop = e["population"].astype("float64")
         r = dict(unit=unit, country=unit.split("_")[0], population=float(pop.sum()))
@@ -100,6 +106,14 @@ def main() -> None:
                 code="NO_FOOTPRINTS",
                 reason="NO_FOOTPRINTS",
             )
+            rows.append(r)
+            continue
+        if unit in COUNT_ONLY:
+            n = int(np.load(OUT / f"abs2_tables_{unit.lower()}.npz")["n_events"])
+            assert n < mg.MIN_EVENTS, (unit, n, "has enough floods: run the fit")
+            code = "FEW_FOOTPRINTS" if n else "NO_FOOTPRINTS"
+            ndist = len(np.unique(e["district"][e["district"] > 0]))
+            r.update(events=n, n_districts=ndist, top_ratio=np.nan, district_check=False, filled_pop_share=np.nan, nodata_pop_share=np.nan, verdict="fail", code=code, reason=code)  # fmt: skip
             rows.append(r)
             continue
         tag = FITTED[unit]

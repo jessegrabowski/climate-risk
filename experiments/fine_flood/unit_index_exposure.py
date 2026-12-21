@@ -87,7 +87,7 @@ def main(units: list[str]) -> None:
     shares = pd.concat(
         [
             pd.read_csv(c.RESULTS / n)
-            for n in ("district_shares.csv", "district_shares_nafr.csv")
+            for n in ("district_shares.csv", "district_shares_nafr.csv", "district_shares_outlook.csv")
             if (c.RESULTS / n).exists()
         ]
     ).set_index("gid")

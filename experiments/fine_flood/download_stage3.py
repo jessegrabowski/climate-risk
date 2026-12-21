@@ -8,7 +8,7 @@ Stage 3 downloads (Jan's yes, 10 Dec 2026): Global Flood Database v3 footprints 
 Downloaded files are untrusted data: nothing is run from these folders. Resumable (curl continues partial files).
 Licence of the DEM: (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA.
 
-Usage: ``pixi run python experiments/fine_flood/download_stage3.py list [stage3|nafr]`` (writes lists, downloads nothing); ``... get`` downloads.
+Usage: ``pixi run python experiments/fine_flood/download_stage3.py list [stage3|nafr|outlook]`` (writes lists, downloads nothing); ``... get`` downloads.
 """
 
 import json
@@ -30,6 +30,10 @@ STAGES = {
         ["MAR", "DZA", "TUN", "LBY", "EGY", "SDN", "ESP", "PRT"],
         "nafr",
     ),  # 10 Dec: North Africa and Iberia, folders gfd_v3_nafr and cop30_nafr
+    "outlook": (
+        ["IND", "PAK", "TCD", "BFA", "BDI"],
+        "outlook",
+    ),  # 21 Dec: other countries of the Country Disaster Outlook
 }
 ISOS, SUFFIX = STAGES[sys.argv[2] if len(sys.argv) > 2 else "stage3"]
 MARGIN = 0.5
@@ -57,14 +61,20 @@ def tile_names(shape_by_iso) -> list[str]:
                 if wide.intersects(box(lon, lat, lon + 1, lat + 1)):
                     names.add(f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{'E' if lon >= 0 else 'W'}{abs(lon):03d}")
     have = {
-        p.stem for sub in ("cop30", "cop30_sea3", "cop30_stage3", f"cop30_{SUFFIX}") for p in (ROOT / sub).glob("*.tif")
+        p.stem
+        for sub in ("cop30", "cop30_sea3", "cop30_stage3", "cop30_nafr", f"cop30_{SUFFIX}")
+        for p in (ROOT / sub).glob("*.tif")
     }
     return sorted(n for n in names if n not in have)
 
 
 def footprints(shape_by_iso) -> list[dict]:
     boxes = [shape.buffer(MARGIN).bounds for shape in shape_by_iso]
-    have = {p.name for sub in ("gfd_v3", "gfd_v3_stage3", f"gfd_v3_{SUFFIX}") for p in (ROOT / sub).glob("*.tif")}
+    have = {
+        p.name
+        for sub in ("gfd_v3", "gfd_v3_stage3", "gfd_v3_nafr", f"gfd_v3_{SUFFIX}")
+        for p in (ROOT / sub).glob("*.tif")
+    }
     out = []
     for f in json.loads((RES / "gfd_v3_bounds.json").read_text()):
         w, s, e, n = f["bounds"]
@@ -80,7 +90,7 @@ def curl(url: str, target: Path, soft: bool = False) -> None:
     done = subprocess.run(["curl", "-sSfL", "-C", "-", "--retry", "3", "-o", str(part), url])
     if done.returncode:
         part.unlink(missing_ok=True)  # a DEM tile with no land is not in the bucket (HTTP 404)
-        if not soft:
+        if not soft or done.returncode != 22:  # 22: HTTP error such as 404; anything else is a real failure
             print("FAILED", url, flush=True)
         return
     part.rename(target)

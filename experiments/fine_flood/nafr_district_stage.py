@@ -4,7 +4,7 @@ key K0) written to results/2026-12-08-fine-flood/district_shares_nafr.csv. Separ
 Population per district = sum of GHS-POP cells whose centre falls in the district (cells touching a boundary go to the last district drawn);
 the country total is rescaled to the sum over cells inside the country's districts, so shares sum to 1 per country.
 Flood share: ``flood_share.py --region nafr`` (shrunk toward this region's own mean). National total: not here (see ``run-country``).
-Usage: ``pixi run python -I experiments/fine_flood/nafr_district_stage.py``
+Usage: ``pixi run python -I experiments/fine_flood/nafr_district_stage.py [nafr|outlook]``
 """
 
 import sys
@@ -24,7 +24,13 @@ import common as c
 from climate_risk.data.gadm import load_units_in_country
 from climate_risk.data.ghsl import population_raster
 
-ISOS = ["MAR", "DZA", "TUN", "LBY", "EGY", "SDN", "ESP", "PRT"]
+REGION = (
+    sys.argv[1] if len(sys.argv) > 1 else "nafr"
+)  # "outlook": the other countries of the Country Disaster Outlook (21 Dec)
+ISOS = {
+    "nafr": ["MAR", "DZA", "TUN", "LBY", "EGY", "SDN", "ESP", "PRT"],
+    "outlook": ["IND", "PAK", "TCD", "BFA", "BDI"],
+}[REGION]
 
 
 def main() -> None:
@@ -72,7 +78,7 @@ def main() -> None:
                 int((tot <= 0).sum()),
                 flush=True,
             )
-    pd.concat(rows).to_csv(c.RESULTS / "district_shares_nafr.csv", index=False)
+    pd.concat(rows).to_csv(c.RESULTS / f"district_shares_{REGION}.csv", index=False)
 
 
 if __name__ == "__main__":

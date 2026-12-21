@@ -27,6 +27,7 @@ DIRS = [
     Path("data/raw/fine_flood/cop30_sea3"),
     Path("data/raw/fine_flood/cop30_stage3"),
     Path("data/raw/fine_flood/cop30_nafr"),
+    Path("data/raw/fine_flood/cop30_outlook"),
 ]
 STREAM_KM2 = 10.0
 COARSE = (
